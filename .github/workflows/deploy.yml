@@ -15,16 +15,44 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          HOSTINGER_SSH_FINGERPRINT: ${{ vars.HOSTINGER_SSH_FINGERPRINT }}
         run: |
           set -e
           mkdir -p ~/.ssh
-          if [ -z "$SSH_KNOWN_HOSTS" ]; then
-            echo "Missing GitHub Actions secret: SSH_KNOWN_HOSTS"
+          if [ -z "$HOSTINGER_SSH_FINGERPRINT" ]; then
+            echo "Missing repository variable: HOSTINGER_SSH_FINGERPRINT"
             exit 1
           fi
+          case "$HOSTINGER_SSH_FINGERPRINT" in
+            SHA256:*) ;;
+            *) echo "Invalid HOSTINGER_SSH_FINGERPRINT format (expected SHA256:...)."; exit 1 ;;
+          esac
+
+          : > ~/.ssh/known_hosts
+          matched_host_key=0
+          for key_type in ed25519 ecdsa rsa; do
+            scan_file="$HOME/.ssh/scan_$key_type"
+            candidate_file="$HOME/.ssh/candidate_key"
+            if ssh-keyscan -T 10 -p "$SSH_PORT" -t "$key_type" "$SSH_HOST" > "$scan_file" 2>/dev/null; then
+              while IFS= read -r key_line; do
+                [ -n "$key_line" ] || continue
+                printf '%s\n' "$key_line" > "$candidate_file"
+                candidate_fingerprint="$(ssh-keygen -lf "$candidate_file" -E sha256 2>/dev/null | awk 'NR == 1 {print $2}')"
+                if [ "$candidate_fingerprint" = "$HOSTINGER_SSH_FINGERPRINT" ]; then
+                  printf '%s\n' "$key_line" >> ~/.ssh/known_hosts
+                  matched_host_key=1
+                fi
+              done < "$scan_file"
+            fi
+            rm -f "$scan_file" "$candidate_file"
+          done
+
+          if [ "$matched_host_key" -ne 1 ]; then
+            echo "SSH host key fingerprint mismatch; deployment blocked before SSH login."
+            exit 1
+          fi
+
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
 
           ssh -4 -i ~/.ssh/deploy_key -p "$SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
