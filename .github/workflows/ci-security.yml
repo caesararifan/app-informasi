@@ -1,0 +1,66 @@
+name: CI - Security Hardening
+
+on:
+  push:
+    branches:
+      - security/hardening
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate PHP and Composer
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Lint application PHP files
+        shell: bash
+        run: |
+          set -euo pipefail
+          count=0
+
+          while IFS= read -r -d '' file; do
+            php -l "$file" >/dev/null
+            count=$((count + 1))
+          done < <(find application -type f -name '*.php' -not -path '*/vendor/*' -print0)
+
+          echo "PHP syntax validation passed for $count files."
+
+      - name: Validate Composer configuration
+        run: composer validate --no-check-publish --no-interaction
+
+      - name: Ensure private configuration is not tracked
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for file in \
+            application/config/secrets.php \
+            application/config/database.php
+          do
+            if git ls-files --error-unmatch "$file" >/dev/null 2>&1; then
+              echo "Security check failed: $file must not be tracked by Git."
+              exit 1
+            fi
+          done
+
+          echo "Private configuration files are not tracked."
