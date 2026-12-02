@@ -1,535 +1,1101 @@
-<?php
-if (!function_exists('nq_ind')) {
-  function nq_ind($id, $n) {
-    echo '<ol class="carousel-indicators">';
-    for ($i = 0; $i < $n; $i++) echo '<li data-target="#'.$id.'" data-slide-to="'.$i.'"'.($i === 0 ? ' class="active"' : '').'></li>';
-    echo '</ol>';
-  }
-}
-$e = function ($v) { return htmlspecialchars((string) $v); };
-$img = function ($f) { return base_url('assets/img/' . $f); };
-
-$hero = [
-  ['img'=>'fotoinfo1.png','h'=>['Selamat datang','di Nusa Farm'],'b'=>['Terima kasih telah berkunjung ke kantor kami. Tim Sales siap mendampingi Anda memilih hewan terbaik.'],'q'=>true],
-  ['img'=>'fotoinfo3.jpg','h'=>['Pilih langsung','di kandang'],'b'=>['Sehat & sesuai syariah','Timbangan digital akurat','Dokumen & SKKH resmi'],'list'=>true],
-  ['img'=>'fotoinfo5.png','h'=>['Gratis ongkir','Jabodetabek'],'b'=>['Hewan qurban dirawat hingga hari H dan diantar sampai lokasi tujuan dengan aman & tepat waktu.']],
-];
-$programs = array_chunk([
-  ['fa-piggy-bank','Tabungan Qurban','Menabung ringan tiap bulan, ibadah qurban lebih terencana.'],
-  ['fa-handshake','Kemitraan Ternak','Budidaya bersama dengan sistem bagi hasil yang adil.'],
-  ['fa-store','Program Reseller','Peluang usaha qurban dengan dukungan penuh NusaQu.'],
-  ['fa-bolt','Qurban Praktis','Pesan, bayar, kirim — semua diurus hingga lokasi tujuan.'],
-  ['fa-graduation-cap','Livestock Bootcamp','Pelatihan intensif manajemen peternakan & qurban modern.'],
-  ['fa-mosque','Masqude','Program qurban terpadu khusus masjid & komunitas.'],
-  ['fa-stethoscope','Layanan Kesehatan','Pemeriksaan & perawatan rutin oleh dokter hewan ahli.'],
-  ['fa-seedling','Pakan Ternak','Formulasi pakan bernutrisi untuk pertumbuhan optimal.'],
-  ['fa-leaf','Pupuk Organik','Pupuk organik ramah lingkungan dari olahan kandang.'],
-], 3);
-$faq = array_chunk([
-  ['Apakah hewan qurban bisa dicicil?','Bisa, melalui Program Tabungan Qurban dengan DP ringan mulai Rp1 juta.'],
-  ['Apakah bisa memilih hewan langsung?','Bisa. Anda dapat melihat & memilih langsung di kandang didampingi tim Sales.'],
-  ['Apakah kesehatan hewan terjamin?','Ya. Seluruh hewan lolos pemeriksaan dokter hewan dan dilengkapi SKKH resmi.'],
-  ['Apakah melayani pengiriman luar kota?','Ya, gratis ongkir Jabodetabek, Bandung Raya & Solo Raya (S&K berlaku).'],
-], 2);
-$testi = [
-  ['Pelayanan memuaskan, hewannya sehat dan sesuai syariah. Terima kasih nusaQu!','Bpk. Ahmad F.','Jakarta'],
-  ['Timbangannya transparan, dokumen lengkap. Sangat recommended untuk keluarga!','Ibu Siti Rahma','Bogor'],
-  ['Pengiriman tepat waktu, sapi sampai dalam kondisi prima dan terawat.','Bpk. Dedi K.','Depok'],
-];
-$cabangInfo = [
-  ['Nusa Farm Tajurhalang','Kandang utama & pusat pelayanan pelanggan NusaQu.','Kab. Bogor','fotoinfo1.png'],
-  ['Nusa Farm Ciseeng','Sentra sapi qurban berkualitas dengan perawatan terbaik.','Kab. Bogor','fotoinfo3.jpg'],
-  ['Nusa Farm Bekasi','Melayani kebutuhan qurban wilayah Bekasi & sekitarnya.','Bekasi','fotoinfo5.png'],
-  ['Nusa Farm Sasak Panjang','Sentra domba & kambing qurban unggulan.','Kab. Bogor','fotoinfo8.png'],
-  ['Nusa Farm Jampang','Pusat penggemukan sapi dengan pakan bernutrisi.','Kab. Bogor','fotoinfo6.png'],
-  ['Nusa Farm Depok','Pilihan hewan qurban terdekat untuk warga Depok.','Kota Depok','fotoinfo7.png'],
-  ['Nusa Farm Bandung','Melayani kebutuhan qurban wilayah Bandung Raya.','Bandung','fotoinfo1.png'],
-  ['Nusa Farm Klaten','Sentra sapi Jawa Tengah untuk qurban premium.','Klaten','fotoinfo3.jpg'],
-];
-$daftarCabang = [
-  ['all','Total seluruh cabang','Live update',6500],
-  ['tajurhalang','Nusa Farm Tajurhalang','Cabang Bogor',4500],
-  ['ciseeng','Nusa Farm Ciseeng','Cabang Bogor',4500],
-  ['bekasi','Nusa Farm Bekasi','Cabang Bekasi',4500],
-  ['sasak','Nusa Farm Sasak Panjang','Cabang Bogor',4500],
-  ['jampang','Nusa Farm Jampang','Cabang Bogor',4500],
-  ['depok','Nusa Farm Depok','Cabang Depok',4500],
-  ['bandung','Nusa Farm Bandung','Cabang Bandung',4500],
-  ['klaten','Nusa Farm Klaten','Cabang Jateng',4500],
-];
-$tier = [[3,'Sapi ekonomis','275 – 500 kg'],[2,'Sapi medium','525 – 750 kg'],[1,'Sapi premium','775 – 1000++ kg'],[5,'Sapi Bali','275 – 500 kg'],[4,'Doka','Domba & kambing']];
-$qr = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=0&data=';
-?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= isset($title) ? htmlspecialchars($title) : 'NusaQu — Customer Information Center' ?></title>
+
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
 <style>
 :root{
-  --navy:#0f2942; --navy-2:#1b3d5f; --orange:#e4570f; --green:#1f7a4d;
-  --bg:#e6ebef; --paper:#fff; --ink:#15222e; --mute:#566676; --line:#cdd6dd;
-  --disp:'Barlow Condensed','Arial Narrow',sans-serif;
+  --primary:#ea580c;
+  --primary-dark:#c2410c;
+  --primary-deep:#7c2d12;
+  --primary-soft:#fff4ec;
+  --primary-tint:#ffedd5;
+  --navy:#0f2942;
+  --navy-soft:#eef4fa;
+  --emerald:#15803d;
+  --emerald-deep:#14532d;
+  --emerald-soft:#ecfdf3;
+  --gold:#f59e0b;
+  --bg-canvas:#f4ece4;
+  --surface:#ffffff;
+  --ink:#1f1610;
+  --muted:#6b5e54;
+  --line:#eadccf;
+  --shadow-sm:0 2px 8px rgba(31,22,16,.05);
+  --shadow-md:0 6px 18px rgba(31,22,16,.07);
 }
-html{font-size:min(0.8333vw,1.4815vh)} /* skala proporsional layar TV 16:9 */
+
+html{font-size:min(0.8333vw, 1.4815vh);} /* Auto-scale proporsional untuk layar TV 16:9 */
 *{box-sizing:border-box}
-body{font-family:'Barlow','Segoe UI',sans-serif;background:var(--bg);color:var(--ink);margin:0;font-size:1rem;-webkit-font-smoothing:antialiased}
-.q{color:var(--orange)}
-
-/* ===== grid ===== */
-.board{height:100vh;overflow:hidden;display:grid;gap:.6rem;padding:.6rem;grid-template-columns:repeat(24,1fr);
-  grid-template-rows:auto minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) 9.6rem auto}
-.a-head{grid-column:1/-1;grid-row:1}
-.a-video{grid-column:1/9;grid-row:2/4}
-.a-hero{grid-column:1/9;grid-row:4}
-.a-cat{grid-column:9/14;grid-row:2/5}
-.a-stok{grid-column:14/25;grid-row:2}
-.a-scan{grid-column:14/19;grid-row:3}
-.a-promo{grid-column:19/25;grid-row:3}
-.a-prog{grid-column:14/19;grid-row:4}
-.a-faq{grid-column:19/25;grid-row:4}
-.a-testi{grid-column:1/9;grid-row:5}
-.a-cab{grid-column:9/25;grid-row:5}
-.a-foot{grid-column:1/-1;grid-row:6}
-
-.panel{background:var(--paper);border:1px solid var(--line);border-radius:4px;overflow:hidden;display:flex;flex-direction:column;min-height:0;position:relative}
-.pt{font:600 1.2rem/1 var(--disp);letter-spacing:.02em;color:var(--navy);padding:.6rem .9rem .5rem;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex:0 0 auto}
-.pt .tag{font:600 .85rem/1 'Barlow',sans-serif;color:var(--mute);letter-spacing:0}
-.live{display:inline-flex;align-items:center;gap:.4rem;color:var(--green);font:600 .85rem/1 'Barlow',sans-serif}
-.live:before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--green)}
-
-/* carousel */
-.carousel,.carousel-inner,.carousel-item{height:100%}
-.fill{flex:1;min-height:0}
-.fill .carousel-item.active,.fill .carousel-item-next,.fill .carousel-item-prev{display:flex;flex-direction:column}
-.carousel-indicators{margin:0 0 .35rem;z-index:5}
-.carousel-indicators li{width:1.3rem;height:.2rem;margin:0 .15rem;border:0;background:var(--navy);opacity:.2;transition:opacity .3s}
-.carousel-indicators .active{background:var(--orange);opacity:1}
-.on-dark .carousel-indicators li{background:#fff;opacity:.35}
-.on-dark .carousel-indicators .active{background:#fff;opacity:1}
-
-/* ===== header ===== */
-.a-head{background:var(--paper);border:1px solid var(--line);border-radius:4px;display:flex;align-items:stretch}
-.hc{display:flex;align-items:center;padding:.55rem 1.1rem}
-.hc+.hc{border-left:1px solid var(--line)}
-.logo{height:2.9rem;width:auto}
-.h-title{flex:1}
-.h-title h1{font:700 2.4rem/1 var(--disp);letter-spacing:.01em;color:var(--navy);margin:0}
-.h-title p{margin:.2rem 0 0;font-size:.95rem;color:var(--mute);font-weight:500}
-.clock{font:700 2.7rem/1 var(--disp);color:var(--ink);font-variant-numeric:tabular-nums}
-.date{font-size:.9rem;color:var(--mute);font-weight:600;margin-top:.15rem}
-.hqr img{width:3.7rem;height:3.7rem;display:block}
-.hqr div{margin-left:.7rem;font:600 1.1rem/1.15 var(--disp);color:var(--navy)}
-
-/* ===== video ===== */
-.a-video{background:var(--navy);border-radius:4px;overflow:hidden;display:flex;flex-direction:column;color:#fff}
-.vframe{position:relative;aspect-ratio:16/9;background:#000;flex:0 0 auto}
-.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.vinfo{flex:1;padding:.8rem 1.1rem;display:flex;flex-direction:column;justify-content:center;min-height:0}
-.vinfo h3{font:600 1.7rem/1.1 var(--disp);margin:0 0 .55rem}
-.vinfo ul{list-style:none;margin:0;padding:0;display:flex;gap:1.4rem;font-size:.98rem;font-weight:500;color:#cfdbe6}
-.vinfo li i{color:#6fd39c;margin-right:.4rem}
-
-/* ===== hero ===== */
-.a-hero{border-radius:4px;overflow:hidden;color:#fff;position:relative;background:var(--navy-2)}
-.hslide{background-size:cover;background-position:center;padding:1rem 1.3rem 1.6rem;flex-direction:column;justify-content:center}
-.hslide h2{font:700 2.5rem/1.02 var(--disp);margin:0 0 .6rem}
-.hslide p{font-size:1.1rem;line-height:1.4;margin:0;max-width:34rem;color:#e6eef5}
-.hslide ul{list-style:none;margin:0;padding:0;font-size:1.15rem;font-weight:600}
-.hslide ul li{padding:.2rem 0}
-.hslide ul i{color:#6fd39c;margin-right:.55rem}
-.hslide .sig{margin-top:.6rem;font-weight:600;font-size:1rem;color:#fff}
-.hslide .sig .q{color:#ffb27c}
-
-/* ===== katalog ===== */
-.prod{position:relative;height:100%;background:var(--navy)}
-.prod img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.prod .ov{position:absolute;inset:0;padding:.9rem 1rem 1.7rem;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(to top,rgba(8,20,34,.92) 0,rgba(8,20,34,.55) 32%,rgba(8,20,34,0) 58%)}
-.prod .tg{align-self:flex-start;background:var(--orange);color:#fff;font:600 .95rem/1 var(--disp);letter-spacing:.04em;padding:.3rem .6rem;border-radius:2px}
-.prod .nm{font:700 2.1rem/1.05 var(--disp);color:#fff}
-.prod .bb{font-size:1.05rem;font-weight:600;color:#dbe6ef;margin-top:.25rem}
-.prod .hg{display:inline-block;margin-top:.5rem;background:#fff;color:var(--navy);font:700 1.9rem/1 var(--disp);padding:.3rem .7rem;border-radius:2px}
-.prod .mt{margin-top:.55rem;font-size:.9rem;font-weight:600;color:#c4d3e0}
-.prod .mt i{margin-right:.4rem}
-.ops{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:.7rem .95rem;border-top:1px solid var(--line)}
-.ops small{display:block;font-size:.85rem;color:var(--mute);font-weight:600}
-.ops b{font:700 1.7rem/1.05 var(--disp);color:var(--navy)}
-.badge-s{background:var(--green);color:#fff;font:600 1rem/1 var(--disp);letter-spacing:.04em;padding:.4rem .8rem;border-radius:2px}
-.badge-s.closed{background:#b42318}
-
-/* ===== stok ===== */
-.s-slide{padding:.2rem .9rem 1.4rem}
-.s-name{display:flex;align-items:baseline;justify-content:space-between;padding:.55rem 0 .35rem}
-.s-name b{font:600 1.45rem/1 var(--disp);color:var(--ink)}
-.s-name span{font-size:.9rem;font-weight:600;color:var(--mute)}
-.s-row{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,1fr)}
-.s-col{display:flex;flex-direction:column;justify-content:center;padding:0 1rem;border-left:1px solid var(--line)}
-.s-col:first-child{border-left:0;padding-left:0}
-.s-col .t{font-size:1rem;font-weight:700;color:var(--navy)}
-.s-col .n{font:700 4.6rem/1 var(--disp);color:var(--ink);font-variant-numeric:tabular-nums;margin:.1rem 0}
-.s-col .n small{font:600 1.1rem/1 'Barlow',sans-serif;color:var(--mute);margin-left:.35rem}
-.s-col .r{font-size:.92rem;font-weight:500;color:var(--mute)}
-
-/* ===== scan & promo ===== */
-.scan{padding:.7rem .95rem 1.5rem;align-items:center;justify-content:space-between;gap:1rem;flex-direction:row}
-.scan h3{font:700 1.65rem/1.05 var(--disp);color:var(--navy);margin:0 0 .35rem}
-.scan p{font-size:.98rem;line-height:1.35;color:var(--mute);margin:0}
-.scan .qrb{flex:0 0 auto;border:1px solid var(--line);padding:.35rem;border-radius:2px}
-.scan .qrb img{width:7.2rem;height:7.2rem;display:block}
-.pm{padding:.8rem 1.1rem 1.5rem;justify-content:center}
-.pm .lbl{font-size:.95rem;font-weight:600;color:var(--mute);margin-bottom:.5rem}
-.og{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
-.og div{padding:.2rem .8rem;border-left:1px solid var(--line)}
-.og div:first-child{border-left:0;padding-left:0}
-.og b{display:block;font:700 1.6rem/1.05 var(--disp);color:var(--green)}
-.og span{font-size:.85rem;color:var(--mute);font-weight:500}
-.pm .big{font:700 2.9rem/1 var(--disp);color:var(--navy)}
-.pm .big small{font:600 1.15rem/1 'Barlow',sans-serif;color:var(--orange);margin-right:.4rem}
-.pm .sub{font-size:.95rem;color:var(--mute);margin-top:.4rem}
-
-/* ===== program & faq ===== */
-.pg{padding:.35rem .9rem 1.4rem;justify-content:space-around}
-.pg>div{display:flex;align-items:center;gap:.8rem}
-.pg i{flex:0 0 2.3rem;height:2.3rem;border:1.5px solid var(--navy);color:var(--navy);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.95rem}
-.pg b{display:block;font-size:1.05rem;color:var(--navy);line-height:1.15}
-.pg span{display:block;font-size:.88rem;color:var(--mute);line-height:1.25}
-.fq{padding:.3rem 1rem 1.4rem;justify-content:space-around}
-.fq b{display:block;font-size:1.08rem;color:var(--navy);line-height:1.2}
-.fq span{display:block;font-size:.95rem;color:var(--mute);line-height:1.3;margin-top:.15rem}
-.fq>div+div{border-top:1px solid var(--line);padding-top:.5rem}
-
-/* ===== bawah ===== */
-.tc{padding:.8rem 1.1rem 1.5rem;justify-content:center}
-.tc .st{color:#e0a100;font-size:.85rem;letter-spacing:.1rem}
-.tc p{font:600 1.3rem/1.25 var(--disp);color:var(--ink);margin:.25rem 0 .4rem}
-.tc small{font-size:.92rem;color:var(--mute);font-weight:600}
-.bl{padding:.4rem 1rem 1.4rem;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;gap:0 1rem;align-content:center}
-.bl div{font-size:1rem;font-weight:600;color:var(--navy);display:flex;align-items:center;gap:.5rem;border-bottom:1px solid var(--line)}
-.bl div i{color:var(--orange);font-size:.8rem}
-.bs{padding:.4rem 1rem 1.4rem;flex-direction:row;align-items:center;gap:1.1rem}
-.bs .ph{flex:0 0 10.5rem;height:100%;background-size:cover;background-position:center;border-radius:2px;background-color:var(--navy-2)}
-.bs b{font:700 1.6rem/1.05 var(--disp);color:var(--navy)}
-.bs p{margin:.25rem 0 0;font-size:1rem;color:var(--mute);line-height:1.3}
-.bs em{font-style:normal;display:inline-block;margin-top:.35rem;font-size:.9rem;font-weight:600;color:var(--orange)}
-
-/* ===== footer ===== */
-.a-foot{background:var(--navy);color:#fff;border-radius:4px;display:flex;align-items:stretch;overflow:hidden;min-height:3rem}
-.fl{background:var(--orange);display:flex;align-items:center;padding:0 1.3rem;font:600 1.15rem/1 var(--disp);letter-spacing:.03em}
-.fm{flex:1;overflow:hidden;display:flex;align-items:center}
-.mt-track{display:flex;white-space:nowrap;animation:mq 34s linear infinite}
-.mt-track div{font-size:1.05rem;font-weight:500;padding-right:2rem}
-.mt-track i{font-style:normal;margin:0 1.2rem;color:#ffb27c}
-@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.fs{display:flex;align-items:center;gap:1.6rem;padding:0 1.3rem;font-weight:600;font-size:1rem;white-space:nowrap;border-left:1px solid rgba(255,255,255,.18)}
-.fs i{margin-right:.45rem;color:#ffb27c}
-@media (prefers-reduced-motion:reduce){.mt-track{animation:none}}
-
-/* ===== mobile / tablet ===== */
-@media (max-width:991.98px){
-  html{font-size:16px} body{overflow:auto}
-  .board{height:auto;overflow:visible;display:flex;flex-direction:column}
-  .a-head{flex-wrap:wrap} .a-hero,.a-testi,.a-cab,.a-cat,.a-scan,.a-promo,.a-prog,.a-faq{min-height:15rem}
-  .a-cat{min-height:26rem} .a-cab{min-height:12rem}
-  .s-row{grid-template-columns:repeat(2,1fr)} .s-col{padding:.5rem}
-  .carousel,.carousel-inner,.carousel-item{height:auto}
-  .scan,.bs{flex-direction:column;text-align:center} .bl{grid-template-columns:1fr}
-  .vinfo ul{flex-wrap:wrap} .fs{display:none}
+body{
+  font-family:'Plus Jakarta Sans','Segoe UI',sans-serif;
+  background:radial-gradient(circle at top right,#fbf6f1 0%,var(--bg-canvas) 100%);
+  color:var(--ink);
+  margin:0;
+  -webkit-font-smoothing:antialiased;
 }
+.q{color:var(--primary)}
+
+/* ============ GRID UTAMA TV ============ */
+.board{
+  height:100vh;
+  overflow:hidden;
+  display:grid;
+  gap:.625rem;
+  padding:.625rem;
+  grid-template-columns:repeat(24,1fr);
+  grid-template-rows:auto minmax(0,1.08fr) minmax(0,1fr) minmax(0,1.04fr) auto auto;
+}
+.area-header   {grid-column:1/-1;  grid-row:1}
+.area-video    {grid-column:1/9;   grid-row:2/4}
+.area-hero     {grid-column:1/9;   grid-row:4}
+.area-alur     {grid-column:9/13;  grid-row:2/4}
+.area-stok     {grid-column:13/25; grid-row:2}
+.area-scanpromo{grid-column:13/25; grid-row:3;display:flex;gap:.625rem;align-items:stretch;min-height:0}
+.area-prog     {grid-column:9/17;  grid-row:4}
+.area-faq      {grid-column:17/25; grid-row:4}
+.area-bottom   {grid-column:1/-1;  grid-row:5}
+.area-footer   {grid-column:1/-1;  grid-row:6}
+
+.panel{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:.75rem;
+  box-shadow:var(--shadow-sm);
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+}
+.panel-head{
+  padding:.48rem .85rem;
+  color:#fff;
+  font-weight:800;
+  letter-spacing:.08em;
+  font-size:.82rem;
+  text-transform:uppercase;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.45rem;
+}
+.head-primary{background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%)}
+.head-navy{background:linear-gradient(135deg,#163859 0%,var(--navy) 100%)}
+.head-emerald{background:linear-gradient(135deg,#16a34a 0%,var(--emerald-deep) 100%)}
+
+.carousel,.carousel-inner,.carousel-item{height:100%}
+
+/* Indikator carousel */
+.carousel-indicators{margin-bottom:.38rem;z-index:6}
+.carousel-indicators li{
+  width:.48rem;height:.48rem;margin:0 .2rem;border-width:0;border-radius:50%;
+  background:rgba(124,45,18,.25);opacity:1;transition:all .3s ease;
+}
+.carousel-indicators .active{
+  background:var(--primary);width:1.15rem;border-radius:.5rem;
+}
+.area-hero .carousel-indicators li{background:rgba(255,255,255,.4)}
+.area-hero .carousel-indicators .active{background:#fbbf24}
+
+/* ============ HEADER ============ */
+.area-header{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:.75rem;
+  box-shadow:var(--shadow-sm);
+  display:flex;
+  align-items:stretch;
+  overflow:hidden;
+}
+.h-cell{display:flex;align-items:center;padding:.55rem 1.15rem}
+.divider{border-left:1px solid var(--line)}
+.brand-box{display:flex;align-items:center;gap:.75rem}
+.brand-logo{height:2.85rem;width:auto;object-fit:contain}
+.title-cell{justify-content:center;text-align:center;position:relative}
+.live-pill{
+  display:inline-flex;align-items:center;gap:.38rem;
+  background:var(--emerald-soft);color:var(--emerald-deep);
+  border:1px solid #bbf7d0;border-radius:2rem;
+  padding:.12rem .65rem;font-size:.66rem;font-weight:800;letter-spacing:.06em;
+  margin-bottom:.15rem;
+}
+.live-dot{
+  width:.48rem;height:.48rem;border-radius:50%;background:#16a34a;
+  box-shadow:0 0 0 0 rgba(22,163,74,.6);animation:pulseDot 1.8s infinite;
+}
+@keyframes pulseDot{
+  0%{box-shadow:0 0 0 0 rgba(22,163,74,.6)}
+  70%{box-shadow:0 0 0 .45rem rgba(22,163,74,0)}
+  100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}
+}
+.title-main{
+  font-family:'Oswald',sans-serif;
+  font-size:1.85rem;font-weight:700;color:var(--navy);
+  margin:0;letter-spacing:.03em;line-height:1.05;
+}
+.title-sub{font-size:.74rem;color:var(--muted);font-weight:600;margin-top:.1rem}
+
+.clock-box{background:linear-gradient(180deg,#fff 0%,#fdf8f3 100%)}
+.time-ic{
+  width:2.5rem;height:2.5rem;border-radius:.6rem;
+  background:var(--primary-soft);color:var(--primary);
+  display:flex;align-items:center;justify-content:center;font-size:1.25rem;
+}
+.time{font-family:'Oswald',sans-serif;font-size:1.85rem;font-weight:700;color:var(--ink);line-height:1;letter-spacing:.02em}
+.date-txt{font-size:.72rem;font-weight:700;color:var(--muted);margin-top:.15rem}
+
+.qr-header-box{background:linear-gradient(135deg,var(--primary-soft) 0%,#fff 100%)}
+.qr-frame-sm{
+  background:#fff;padding:.25rem;border-radius:.45rem;
+  border:1.5px solid #fed7aa;box-shadow:var(--shadow-sm);
+}
+.qr-sm{width:3.4rem;height:3.4rem;display:block}
+.qr-tag{font-size:.62rem;font-weight:800;letter-spacing:.08em;color:var(--primary);text-transform:uppercase}
+.qr-label{color:var(--navy);font-size:.86rem;font-weight:800;line-height:1.15}
+
+/* ============ VIDEO KANDANG ============ */
+.area-video{
+  border-radius:.75rem;overflow:hidden;position:relative;color:#fff;
+  background:linear-gradient(155deg,#1c120c 0%,#3a2212 60%,#1e130c 100%);
+  border:1px solid #3c2618;box-shadow:var(--shadow-md);
+  display:flex;flex-direction:column;
+}
+.badge-video{
+  position:absolute;top:.7rem;left:.7rem;
+  background:rgba(15,41,66,.88);backdrop-filter:blur(6px);
+  border:1px solid rgba(255,255,255,.2);
+  padding:.3rem .75rem;border-radius:2rem;
+  font-weight:800;font-size:.7rem;letter-spacing:.07em;z-index:3;
+  display:inline-flex;align-items:center;gap:.4rem;
+}
+.badge-video i{color:#fbbf24}
+.video-frame{
+  position:relative;width:100%;aspect-ratio:16/9;flex:0 0 auto;overflow:hidden;background:#000;
+}
+.video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.video-info{
+  flex:1;padding:.75rem .95rem;
+  display:flex;flex-direction:column;justify-content:center;
+  background:linear-gradient(180deg,rgba(28,18,12,.95) 0%,#180f0a 100%);
+}
+.video-caption{font-size:.95rem;font-weight:800;color:#fff;line-height:1.25;margin-bottom:.45rem}
+.video-caption span{color:#fbbf24}
+.video-pills{display:flex;flex-wrap:wrap;gap:.35rem}
+.v-pill{
+  font-size:.68rem;font-weight:700;color:#fde68a;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+  border-radius:2rem;padding:.18rem .6rem;display:inline-flex;align-items:center;gap:.3rem;
+}
+.v-pill i{color:#4ade80;font-size:.65rem}
+
+/* ============ HERO CAROUSEL ============ */
+.area-hero{border-radius:.75rem;overflow:hidden;position:relative;color:#fff;box-shadow:var(--shadow-md)}
+.hero-slide{background-size:cover,cover,cover;background-position:center}
+.bg-a{background-image:linear-gradient(115deg,rgba(15,41,66,.92) 0%,rgba(124,45,18,.78) 60%,rgba(234,88,12,.68) 100%),url('<?= base_url("assets/img/fotoinfo1.png") ?>')}
+.bg-b{background-image:linear-gradient(115deg,rgba(20,83,45,.92) 0%,rgba(15,41,66,.82) 100%),url('<?= base_url("assets/img/fotoinfo3.jpg") ?>')}
+.bg-c{background-image:linear-gradient(115deg,rgba(154,52,18,.94) 0%,rgba(234,88,12,.82) 100%),url('<?= base_url("assets/img/fotoinfo5.png") ?>')}
+.hero-title{font-family:'Oswald',sans-serif;font-weight:700;font-size:1.68rem;line-height:1.12;letter-spacing:.02em;margin:0}
+.text-yellow{color:#fbbf24}
+.hero-left{border-right:2px solid rgba(255,255,255,.25);flex:0 0 auto}
+.hero-text{font-size:.86rem;line-height:1.35;color:rgba(255,255,255,.94)}
+.hero-quote{font-size:.8rem;font-weight:700;color:#fef3c7}
+.hero-quote .qmark{color:#fbbf24;font-weight:900}
+.mini-logo{font-weight:900;color:#fff} .mini-logo .q{color:#fbbf24}
+.hero-chip{
+  display:inline-flex;align-items:center;gap:.35rem;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);
+  border-radius:2rem;padding:.2rem .65rem;margin:.15rem .2rem .15rem 0;
+  font-size:.74rem;font-weight:700;
+}
+.hero-chip i{color:#4ade80}
+
+/* ============ KATALOG PRODUK + JAM OPERASIONAL ============ */
+.alur-v{flex:1;display:flex;flex-direction:column;padding:.65rem .65rem 0;min-height:0}
+#productCarousel,#productCarousel .carousel-inner,#productCarousel .carousel-item{height:100%}
+.product-fill{
+  position:relative;height:100%;border-radius:.65rem;overflow:hidden;
+  background:linear-gradient(150deg,#2b1c12 0%,#5c381e 100%);
+  border:1px solid var(--line);
+}
+.product-foto{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  transition:transform 6s ease;
+}
+.carousel-item.active .product-foto{transform:scale(1.05)}
+.product-overlay{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:.75rem .75rem 1.65rem;
+  background:linear-gradient(180deg,
+    rgba(15,23,42,.82) 0%,
+    rgba(15,23,42,.28) 38%,
+    rgba(15,23,42,.12) 60%,
+    rgba(15,23,42,.85) 100%);
+}
+.product-badge-cat{
+  display:inline-block;background:rgba(255,255,255,.18);backdrop-filter:blur(4px);
+  border:1px solid rgba(255,255,255,.28);color:#fff;
+  font-size:.64rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+  padding:.15rem .55rem;border-radius:2rem;margin-bottom:.3rem;
+}
+.product-nama{font-family:'Oswald',sans-serif;font-size:1.25rem;font-weight:700;color:#fff;line-height:1.15;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.product-bobot{font-size:.8rem;font-weight:700;color:#fde68a;margin-top:.2rem}
+.product-harga{
+  display:inline-block;margin-top:.45rem;
+  background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);
+  color:#fff;font-family:'Oswald',sans-serif;font-weight:700;font-size:1.1rem;letter-spacing:.02em;
+  padding:.22rem .75rem;border-radius:.45rem;box-shadow:0 3px 10px rgba(0,0,0,.3);
+}
+.mitra-badge{
+  display:inline-flex;align-items:center;gap:.4rem;
+  padding:.25rem .6rem;background:rgba(255,255,255,.94);
+  border-radius:2rem;font-size:.7rem;font-weight:800;color:var(--navy);
+  box-shadow:0 2px 8px rgba(0,0,0,.25);max-width:100%;
+}
+.mitra-badge i{color:var(--primary)}
+
+.ops{
+  background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);
+  border-radius:.6rem;color:#fff;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:.5rem;padding:.55rem .85rem;margin:.6rem .65rem .65rem;
+  box-shadow:0 4px 12px rgba(234,88,12,.25);
+}
+.ops-left{display:flex;align-items:center;gap:.55rem}
+.ops-left i{font-size:1.35rem;opacity:.95}
+.ops-label{font-size:.62rem;letter-spacing:.12em;font-weight:800;opacity:.9;text-transform:uppercase}
+.ops-time{font-family:'Oswald',sans-serif;font-size:1.12rem;font-weight:700;line-height:1.1}
+.ops-status{
+  font-size:.64rem;font-weight:800;letter-spacing:.06em;
+  padding:.2rem .55rem;border-radius:2rem;
+  background:#dcfce7;color:#14532d;text-transform:uppercase;white-space:nowrap;
+}
+.ops-status.closed{background:#fee2e2;color:#991b1b}
+
+/* ============ STOK HARI INI ============ */
+.stok-carousel{flex:1;min-height:0}
+.stok-carousel .carousel-item.active,
+.stok-carousel .carousel-item-next,
+.stok-carousel .carousel-item-prev{display:flex;flex-direction:column}
+.stok-slide-label{
+  display:flex;align-items:center;gap:.5rem;padding:.55rem .95rem 0;
+  font-weight:800;font-size:.82rem;letter-spacing:.06em;color:var(--navy);flex:0 0 auto;
+}
+.stok-slide-label i{color:var(--primary)}
+.stok-slide-label .lbl-chip{
+  margin-left:auto;background:var(--primary-soft);border:1px solid #fed7aa;
+  border-radius:2rem;padding:.14rem .68rem;font-size:.64rem;font-weight:800;color:var(--primary-dark);
+}
+.stok-carousel .stok-grid{flex:1;min-height:0;padding:.55rem .85rem 1.45rem}
+.stok-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.625rem}
+
+.stok-card{
+  background:linear-gradient(180deg,#ffffff 0%,#fdf9f6 100%);
+  border:1px solid var(--line);
+  border-top:.32rem solid var(--primary);
+  border-radius:.65rem;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:.5rem .35rem;min-height:0;
+  box-shadow:var(--shadow-sm);
+}
+.stok-card.t-eko{border-top-color:#f59e0b}
+.stok-card.t-med{border-top-color:#ea580c}
+.stok-card.t-prem{border-top-color:#0f2942}
+.stok-card.t-bali{border-top-color:#16a34a}
+.stok-card.t-doka{border-top-color:#d97706}
+
+.stok-label{font-size:.66rem;font-weight:800;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.stok-num{
+  font-family:'Oswald',sans-serif;font-size:3rem;font-weight:700;color:var(--ink);line-height:1;
+  margin:.38rem 0 .28rem;display:flex;align-items:baseline;gap:.3rem;justify-content:center;
+}
+.stok-num .unit{font-size:.98rem;font-weight:700;color:var(--primary);letter-spacing:.03em}
+.stok-range{
+  font-size:.64rem;color:var(--primary-deep);font-weight:700;
+  background:var(--primary-soft);border:1px solid #fed7aa;
+  border-radius:2rem;padding:.12rem .55rem;
+}
+
+/* ============ SCAN QR + PROMO ============ */
+.scan-panel{flex:0 0 47%} .promo-panel{flex:1}
+.scan-carousel,.promo-carousel{flex:1;min-height:0}
+.scan-body{
+  height:100%;padding:.65rem 1rem 1.45rem;
+  display:flex;align-items:center;justify-content:space-between;gap:.85rem;
+}
+.scan-info{text-align:left;flex:1}
+.scan-badge{
+  display:inline-flex;align-items:center;gap:.35rem;
+  background:var(--primary-soft);color:var(--primary-dark);
+  border-radius:2rem;padding:.15rem .6rem;font-size:.65rem;font-weight:800;margin-bottom:.3rem;
+}
+.scan-title{font-family:'Oswald',sans-serif;font-weight:700;font-size:1.25rem;color:var(--navy);line-height:1.15;margin-bottom:.25rem}
+.scan-text{font-size:.78rem;color:var(--muted);line-height:1.35;margin:0}
+.scan-qr-box{
+  flex:0 0 auto;background:#fff;border:2px dashed var(--primary);
+  border-radius:.65rem;padding:.38rem;box-shadow:var(--shadow-sm);
+}
+.scan-qr-box img{width:5.4rem;height:5.4rem;display:block}
+
+.promo-card{
+  border-radius:.65rem;padding:.85rem 1rem 1.45rem;height:100%;
+  display:flex;flex-direction:column;justify-content:center;
+}
+.promo-ongkir{
+  background:linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%);
+  border:1px solid #a7f3d0;
+}
+.promo-header-tag{
+  display:inline-flex;align-items:center;gap:.35rem;
+  font-size:.66rem;font-weight:800;letter-spacing:.08em;color:var(--emerald-deep);
+  text-transform:uppercase;margin-bottom:.45rem;
+}
+.ongkir-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.ongkir-item{
+  background:#fff;border:1px solid #a7f3d0;border-radius:.55rem;
+  padding:.5rem .55rem;text-align:center;box-shadow:var(--shadow-sm);
+}
+.ongkir-city{font-family:'Oswald',sans-serif;font-weight:700;font-size:1.05rem;color:var(--emerald-deep);line-height:1.15}
+.ongkir-sk{font-size:.64rem;font-weight:700;color:var(--muted);margin-top:.2rem}
+
+.promo-tabungan{
+  background:linear-gradient(135deg,#fff7ed 0%,#ffedd5 100%);
+  border:1px solid #fed7aa;
+}
+.promo-sub{color:var(--primary-dark);font-weight:800;font-size:.78rem;letter-spacing:.08em}
+.promo-price{font-family:'Oswald',sans-serif;color:var(--navy);font-weight:700;font-size:1.75rem;line-height:1.05}
+.promo-price span{color:var(--primary);font-size:.95rem;font-weight:700}
+.jar-badge{
+  width:4.4rem;height:4.4rem;border-radius:1rem;
+  background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);
+  color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:0 6px 14px rgba(234,88,12,.25);
+}
+.jar-badge i{font-size:1.6rem}
+.jar-badge small{font-size:.58rem;font-weight:800;letter-spacing:.06em;margin-top:.2rem}
+
+/* ============ PROGRAM / PRODUK ============ */
+.prog-body{flex:1;min-height:0}
+.prog-slide{display:flex;gap:.55rem;padding:.65rem .75rem 1.45rem;height:100%}
+.prog-card{
+  flex:1;background:linear-gradient(180deg,#fff 0%,var(--primary-soft) 100%);
+  border:1px solid #f3d9c4;border-radius:.65rem;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:.55rem .45rem;min-width:0;
+}
+.prog-ic{
+  width:2.55rem;height:2.55rem;flex:0 0 2.55rem;border-radius:.65rem;
+  background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);
+  color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.1rem;
+  box-shadow:0 3px 8px rgba(234,88,12,.22);
+}
+.prog-name{font-weight:800;font-size:.78rem;color:var(--navy);margin-top:.45rem;line-height:1.18}
+.prog-desc{font-size:.67rem;color:var(--muted);margin-top:.22rem;line-height:1.3}
+
+/* ============ FAQ ============ */
+.faq-wrap{
+  flex:1;position:relative;min-height:0;
+  background:linear-gradient(135deg,#ffffff 0%,#fdf8f3 100%);
+}
+.faq-list{padding:.6rem .95rem 1.45rem;display:flex;flex-direction:column;gap:.55rem;height:100%;justify-content:center}
+.faq-item{
+  display:flex;align-items:flex-start;
+  background:#fff;border:1px solid var(--line);border-radius:.6rem;
+  padding:.52rem .75rem;box-shadow:var(--shadow-sm);
+}
+.q-ic{
+  width:1.65rem;height:1.65rem;flex:0 0 1.65rem;border-radius:.45rem;
+  background:var(--primary-soft);color:var(--primary);border:1px solid #fed7aa;
+  display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;
+  margin-right:.65rem;margin-top:.08rem;
+}
+.faq-q{font-weight:800;font-size:.86rem;color:var(--navy);line-height:1.2}
+.faq-a{font-size:.76rem;color:var(--muted);margin-top:.15rem;line-height:1.3}
+
+/* ============ SECTION BAWAH ============ */
+.area-bottom{
+  background:var(--surface);border:1px solid var(--line);border-radius:.75rem;
+  box-shadow:var(--shadow-sm);display:flex;gap:1rem;padding:.75rem 1rem;align-items:stretch;
+}
+.bottom-title{
+  color:var(--navy);font-weight:800;font-size:.78rem;letter-spacing:.07em;
+  margin-bottom:.45rem;display:flex;align-items:center;gap:.4rem;
+}
+.bottom-title i{color:var(--primary)}
+
+.testi-wrap{flex:0 0 28%;display:flex;flex-direction:column}
+.testi-wrap .carousel{flex:1}
+.testi-card{
+  background:var(--primary-soft);border:1px solid #fed7aa;border-radius:.6rem;
+  padding:.55rem .7rem 1.35rem;gap:.7rem;height:100%;align-items:center;
+}
+.testi-photo{
+  width:3.6rem;height:3.6rem;flex:0 0 3.6rem;border-radius:.6rem;
+  background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.35rem;
+}
+.stars i{color:var(--gold);font-size:.76rem}
+.testi-text{font-size:.76rem;font-weight:600;color:var(--ink);margin:.2rem 0;line-height:1.3}
+.testi-name{font-size:.74rem;font-weight:800;color:var(--navy)}
+.testi-name span{font-weight:600;color:var(--muted)}
+
+.gallery{flex:1;min-width:0}
+.thumb{
+  flex:1;border-radius:.6rem;background:linear-gradient(140deg,#a9825a,#6d4c33) center/cover;
+  overflow:hidden;margin-right:.6rem;border:1px solid var(--line);
+}
+.thumb:last-child{margin-right:0}
+
+.branch-wrap{flex:0 0 34%;display:flex;flex-direction:column;min-width:0}
+.branch-wrap .carousel{flex:1;min-height:0}
+.branch-grid{display:grid;grid-template-columns:1fr 1fr;gap:.35rem .45rem;height:100%;align-content:center;padding:0 .15rem 1.2rem}
+.branch-pill{
+  display:flex;align-items:center;gap:.4rem;font-weight:700;font-size:.7rem;
+  background:var(--navy-soft);color:var(--navy);
+  border:1px solid #d6e4f2;border-radius:2rem;padding:.22rem .65rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.branch-pill i{color:var(--primary);font-size:.68rem}
+.branch-pill.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.branch-pill.active i{color:#fbbf24}
+
+.branch-slide{display:flex;gap:.7rem;height:100%;padding:0 .15rem 1.2rem;align-items:center}
+.branch-photo{
+  width:8.5rem;height:100%;min-height:5.2rem;flex:0 0 8.5rem;border-radius:.6rem;
+  background:linear-gradient(140deg,#8a5a34,#4a2c16) center/cover;
+  display:flex;align-items:center;justify-content:center;font-size:2rem;color:#fff;
+  border:1px solid var(--line);
+}
+.branch-name{font-family:'Oswald',sans-serif;font-weight:700;font-size:1.05rem;color:var(--navy);line-height:1.1}
+.branch-desc{font-size:.74rem;color:var(--muted);margin-top:.2rem;line-height:1.3}
+.branch-chip{
+  display:inline-flex;align-items:center;gap:.3rem;
+  background:var(--primary-soft);border:1px solid #fed7aa;color:var(--primary-dark);
+  border-radius:2rem;padding:.12rem .6rem;font-size:.64rem;font-weight:800;margin-top:.32rem;
+}
+
+/* ============ FOOTER MARQUEE ============ */
+.area-footer{
+  background:var(--navy);color:#fff;border-radius:.75rem;
+  display:flex;align-items:center;overflow:hidden;min-height:3rem;
+  box-shadow:var(--shadow-sm);
+}
+.foot-label{
+  background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);
+  display:flex;align-items:center;gap:.55rem;
+  padding:.75rem 2rem .75rem 1.1rem;font-weight:800;font-size:.82rem;letter-spacing:.08em;
+  clip-path:polygon(0 0,calc(100% - .9rem) 0,100% 50%,calc(100% - .9rem) 100%,0 100%);
+}
+.foot-marquee{
+  flex:1;overflow:hidden;display:flex;align-items:center;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);
+          mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);
+}
+.marquee-track{display:flex;align-items:center;white-space:nowrap;animation:marquee 32s linear infinite;will-change:transform}
+.marquee-content{font-size:.86rem;font-weight:600;color:#f8fafc}
+.marquee-content i{font-style:normal;margin:0 1.25rem;color:#fbbf24;font-weight:800}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+.foot-soc{display:flex;gap:.75rem;padding:0 1rem;font-weight:700;font-size:.82rem;white-space:nowrap}
+.soc-pill{
+  display:inline-flex;align-items:center;gap:.4rem;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);
+  border-radius:2rem;padding:.24rem .75rem;
+}
+.ig{color:#f9a8d4} .wa{color:#86efac}
+
+/* ============ RESPONSIVE MOBILE / TABLET ============ */
+@media (max-width:991.98px){
+  html{font-size:16px}
+  body{overflow:auto}
+  .board{height:auto;overflow:visible;display:flex;flex-direction:column}
+  .area-header{flex-wrap:wrap}
+  .area-hero{min-height:13rem}
+  .alur-v{min-height:22rem}
+  .area-scanpromo,.area-bottom{flex-direction:column}
+  .stok-grid{grid-template-columns:repeat(2,1fr)}
+  .ongkir-grid{grid-template-columns:1fr}
+  .prog-slide,.branch-slide,.scan-body{flex-direction:column;text-align:center}
+  .scan-info{text-align:center}
+  .branch-photo{width:100%;height:9rem}
+  .branch-grid{grid-template-columns:1fr}
+  .carousel,.carousel-inner,.carousel-item{height:auto}
+  .stok-carousel .carousel-item{display:flex;flex-direction:column}
+  .hero-compact{flex-direction:column;align-items:flex-start!important}
+  .hero-left{border-right:0;margin-bottom:.5rem}
+  .foot-soc{display:none}
+}
+@media (min-width:992px){ body{overflow:hidden} }
 </style>
 </head>
 <body>
 <div class="board">
 
-  <!-- HEADER -->
-  <header class="a-head">
-    <div class="hc"><img class="logo" src="<?= $img('nusaqu.png') ?>" alt="Logo NusaQu"></div>
-    <div class="hc h-title">
-      <div>
-        <h1>Customer Information Center</h1>
-        <p>Selamat datang di kantor pelayanan NusaQu — amanah, transparan &amp; sesuai syariah</p>
+  <!-- ================= HEADER ================= -->
+  <header class="area-header">
+    <div class="h-cell">
+      <div class="brand-box">
+        <img class="brand-logo" src="<?= base_url('assets/img/nusaqu.png') ?>" alt="Logo NusaQu">
       </div>
     </div>
-    <div class="hc">
-      <div>
-        <div class="clock" id="jam">09:00</div>
-        <div class="date" id="tanggal">Rabu, 2 Desember 2026</div>
+
+    <div class="h-cell flex-fill title-cell">
+      <div class="w-100">
+        <div class="live-pill"><span class="live-dot"></span> LIVE KANDANG &amp; STOK</div>
+        <h1 class="title-main">CUSTOMER INFORMATION CENTER</h1>
+        <div class="title-sub">Selamat Datang di Kantor Pelayanan NusaQu — Amanah, Transparan &amp; Sesuai Syariah</div>
       </div>
     </div>
-    <div class="hc hqr">
-      <img src="<?= $qr ?>https://nusaqu.id/katalog" alt="QR Katalog">
-      <div>Scan untuk<br>katalog lengkap</div>
+
+    <div class="h-cell divider clock-box">
+      <div class="time-ic"><i class="far fa-clock"></i></div>
+      <div class="ml-2">
+        <div class="time" id="jam">09:00</div>
+        <div class="date-txt" id="tanggal">Rabu, 2 Desember 2026</div>
+      </div>
+    </div>
+
+    <div class="h-cell divider qr-header-box">
+      <div class="qr-frame-sm">
+        <img class="qr-sm" src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=https://nusaqu.id/katalog" alt="QR Katalog">
+      </div>
+      <div class="ml-2">
+        <div class="qr-tag">Scan QR</div>
+        <div class="qr-label">KATALOG<br>LENGKAP</div>
+      </div>
     </div>
   </header>
 
-  <!-- VIDEO -->
-  <section class="a-video">
-    <div class="vframe">
-      <iframe src="https://www.youtube.com/embed/-ZgSrq7QlEA?autoplay=1&mute=1&loop=1&playlist=-ZgSrq7QlEA&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3" title="Video Kandang NusaQu" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+  <!-- ================= VIDEO KANDANG ================= -->
+  <section class="area-video">
+    <span class="badge-video"><i class="fas fa-video"></i> VIDEO KANDANG NUSA FARM</span>
+
+    <div class="video-frame">
+      <iframe
+        src="https://www.youtube.com/embed/-ZgSrq7QlEA?autoplay=1&mute=1&loop=1&playlist=-ZgSrq7QlEA&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3"
+        title="Video Kandang NusaQu"
+        allow="autoplay; encrypted-media; picture-in-picture"
+        allowfullscreen>
+      </iframe>
     </div>
-    <div class="vinfo">
-      <h3>Perawatan terbaik untuk hewan qurban pilihan Anda</h3>
-      <ul>
-        <li><i class="fas fa-check"></i>100% sesuai syariah</li>
-        <li><i class="fas fa-check"></i>Pakan bernutrisi</li>
-        <li><i class="fas fa-check"></i>Bersertifikat sehat</li>
-      </ul>
+
+    <div class="video-info">
+      <div class="video-caption">Perawatan terbaik untuk <span>hewan qurban pilihan Anda</span></div>
+      <div class="video-pills">
+        <span class="v-pill"><i class="fas fa-check-circle"></i> 100% Sesuai Syariah</span>
+        <span class="v-pill"><i class="fas fa-check-circle"></i> Pakan Bernutrisi</span>
+        <span class="v-pill"><i class="fas fa-check-circle"></i> Bersertifikat Sehat</span>
+      </div>
     </div>
   </section>
 
-  <!-- HERO -->
-  <section class="a-hero on-dark">
+  <!-- ================= HERO CAROUSEL ================= -->
+  <section class="area-hero">
     <div id="heroCar" class="carousel slide carousel-fade" data-ride="carousel" data-interval="6500" data-pause="false">
       <div class="carousel-inner">
-        <?php foreach ($hero as $i => $h): ?>
-          <div class="carousel-item hslide <?= $i === 0 ? 'active' : '' ?>" style="background-image:linear-gradient(rgba(15,41,66,.88),rgba(15,41,66,.88)),url('<?= $img($h['img']) ?>')">
-            <h2><?= $e($h['h'][0]) ?><br><?= $e($h['h'][1]) ?></h2>
-            <?php if (!empty($h['list'])): ?>
-              <ul><?php foreach ($h['b'] as $li): ?><li><i class="fas fa-check"></i><?= $e($li) ?></li><?php endforeach; ?></ul>
-            <?php else: ?>
-              <p><?= $e($h['b'][0]) ?></p>
-            <?php endif; ?>
-            <?php if (!empty($h['q'])): ?><div class="sig">“Qurban mudah, amanah &amp; berkesan bersama nusa<span class="q">Q</span>u”</div><?php endif; ?>
+        <div class="carousel-item active hero-slide bg-a">
+          <div class="d-flex h-100 p-3 align-items-center hero-compact">
+            <div class="hero-left pr-3 mr-3">
+              <h2 class="hero-title">SELAMAT DATANG<br><span class="text-yellow">DI NUSA FARM</span></h2>
+            </div>
+            <div>
+              <p class="hero-text m-0">Terima kasih telah berkunjung ke kantor kami. Tim Sales siap mendampingi Anda memilih hewan terbaik.</p>
+              <div class="hero-quote mt-2"><span class="qmark">“</span>Qurban mudah, amanah &amp; berkesan bersama <span class="mini-logo">nusa<span class="q">Q</span>u</span></div>
+            </div>
           </div>
-        <?php endforeach; ?>
+        </div>
+
+        <div class="carousel-item hero-slide bg-b">
+          <div class="d-flex h-100 p-3 align-items-center hero-compact">
+            <div class="hero-left pr-3 mr-3">
+              <h2 class="hero-title">PILIH LANGSUNG<br><span class="text-yellow">DI KANDANG</span></h2>
+            </div>
+            <div>
+              <span class="hero-chip"><i class="fas fa-check"></i> Sehat &amp; sesuai syariah</span>
+              <span class="hero-chip"><i class="fas fa-check"></i> Timbangan digital akurat</span>
+              <span class="hero-chip"><i class="fas fa-check"></i> Dokumen &amp; SKKH resmi</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="carousel-item hero-slide bg-c">
+          <div class="d-flex h-100 p-3 align-items-center hero-compact">
+            <div class="hero-left pr-3 mr-3">
+              <h2 class="hero-title">GRATIS ONGKIR<br><span class="text-yellow">JABODETABEK</span></h2>
+            </div>
+            <div>
+              <p class="hero-text m-0">Hewan qurban dirawat hingga hari H dan diantar sampai lokasi tujuan dengan aman &amp; tepat waktu.</p>
+            </div>
+          </div>
+        </div>
       </div>
-      <?php nq_ind('heroCar', count($hero)); ?>
+      <ol class="carousel-indicators">
+        <li data-target="#heroCar" data-slide-to="0" class="active"></li>
+        <li data-target="#heroCar" data-slide-to="1"></li>
+        <li data-target="#heroCar" data-slide-to="2"></li>
+      </ol>
     </div>
   </section>
 
-  <!-- KATALOG + JAM -->
-  <section class="a-cat panel">
-    <div class="pt">Katalog pilihan</div>
-    <div class="fill on-dark">
-      <div id="productCarousel" class="carousel slide carousel-fade" data-ride="carousel" data-interval="5500" data-pause="false">
+  <!-- ================= KATALOG + JAM OPERASIONAL ================= -->
+  <section class="area-alur panel">
+    <div class="panel-head head-navy"><i class="fas fa-tags"></i> KATALOG PILIHAN</div>
+    <div class="alur-v">
+      <div id="productCarousel" class="carousel slide" data-ride="carousel" data-interval="5500" data-pause="false">
         <div class="carousel-inner">
           <?php if (!empty($product)): ?>
             <?php foreach ($product as $idx => $p): ?>
               <?php
-                $namaProduk  = $p['nama_product'] ?? $p['nama_produk'] ?? $p['nama'] ?? 'Hewan Qurban NusaQu';
+                $namaProduk = $p['nama_product'] ?? $p['nama_produk'] ?? $p['nama'] ?? 'Hewan Qurban NusaQu';
                 $bobotProduk = $p['bobot'] ?? $p['berat'] ?? '';
                 $hargaProduk = isset($p['harga']) ? (float) $p['harga'] : 0;
                 $fotoFile    = $p['foto'] ?? $p['gambar'] ?? '';
                 $fotoUrl     = !empty($fotoFile)
                   ? (preg_match('/^https?:\/\//i', $fotoFile) ? $fotoFile : base_url('assets/img/product/' . $fotoFile))
-                  : $img('fotoinfo1.png');
+                  : base_url('assets/img/fotoinfo1.png');
                 $mitraNama   = $p['nama_mitra'] ?? 'Nusa Farm Official';
               ?>
               <div class="carousel-item <?= $idx === 0 ? 'active' : '' ?>">
-                <div class="prod">
-                  <img src="<?= $e($fotoUrl) ?>" onerror="this.src='<?= $img('fotoinfo1.png') ?>'" alt="<?= $e($namaProduk) ?>">
-                  <div class="ov">
-                    <span class="tg">Ready stok</span>
+                <div class="product-fill">
+                  <img class="product-foto" src="<?= htmlspecialchars($fotoUrl) ?>" onerror="this.src='<?= base_url('assets/img/fotoinfo1.png') ?>'" alt="<?= htmlspecialchars($namaProduk) ?>">
+                  <div class="product-overlay">
                     <div>
-                      <div class="nm"><?= $e($namaProduk) ?></div>
-                      <?php if (!empty($bobotProduk)): ?><div class="bb">Bobot ± <?= $e($bobotProduk) ?> kg</div><?php endif; ?>
-                      <?php if ($hargaProduk > 0): ?><div class="hg">Rp <?= number_format($hargaProduk, 0, ',', '.') ?></div><?php endif; ?>
-                      <div class="mt"><i class="fas fa-shield-halved"></i><?= $e($mitraNama) ?></div>
+                      <span class="product-badge-cat">READY STOK</span>
+                      <div class="product-nama"><?= htmlspecialchars($namaProduk) ?></div>
+                      <?php if (!empty($bobotProduk)): ?>
+                        <div class="product-bobot"><i class="fas fa-weight-hanging mr-1"></i> Bobot ± <?= htmlspecialchars($bobotProduk) ?> kg</div>
+                      <?php endif; ?>
+                      <?php if ($hargaProduk > 0): ?>
+                        <div class="product-harga">Rp <?= number_format($hargaProduk, 0, ',', '.') ?></div>
+                      <?php endif; ?>
+                    </div>
+                    <div>
+                      <span class="mitra-badge"><i class="fas fa-shield-halved"></i> <?= htmlspecialchars($mitraNama) ?></span>
                     </div>
                   </div>
                 </div>
               </div>
             <?php endforeach; ?>
           <?php else: ?>
-            <?php foreach ([
-              ['fotoinfo1.png','Pilihan favorit','Sapi Limousin & Simental','Bobot 275 – 1.000++ kg','Tersedia di semua cabang','fa-qrcode','Scan QR untuk detail harga'],
-              ['fotoinfo8.png','Doka unggulan','Domba & Kambing Qurban','Sehat, gemuk & layak qurban','Gratis perawatan hingga H-1','fa-shield-halved','Garansi sehat NusaQu'],
-            ] as $i => $f): ?>
-              <div class="carousel-item <?= $i === 0 ? 'active' : '' ?>">
-                <div class="prod">
-                  <img src="<?= $img($f[0]) ?>" alt="<?= $e($f[2]) ?>">
-                  <div class="ov">
-                    <span class="tg"><?= $e($f[1]) ?></span>
-                    <div>
-                      <div class="nm"><?= $e($f[2]) ?></div>
-                      <div class="bb"><?= $e($f[3]) ?></div>
-                      <div class="hg" style="font-size:1.5rem"><?= $e($f[4]) ?></div>
-                      <div class="mt"><i class="fas <?= $f[5] ?>"></i><?= $e($f[6]) ?></div>
-                    </div>
+            <div class="carousel-item active">
+              <div class="product-fill">
+                <img class="product-foto" src="<?= base_url('assets/img/fotoinfo1.png') ?>" alt="Sapi Qurban NusaQu">
+                <div class="product-overlay">
+                  <div>
+                    <span class="product-badge-cat">PILIHAN FAVORIT</span>
+                    <div class="product-nama">Sapi Limousin &amp; Simental</div>
+                    <div class="product-bobot"><i class="fas fa-weight-hanging mr-1"></i> Bobot 275 – 1.000++ kg</div>
+                    <div class="product-harga">Tersedia di Semua Cabang</div>
+                  </div>
+                  <div>
+                    <span class="mitra-badge"><i class="fas fa-qrcode"></i> Scan QR untuk detail harga</span>
                   </div>
                 </div>
               </div>
-            <?php endforeach; ?>
-          <?php endif; ?>
-        </div>
-        <?php nq_ind('productCarousel', !empty($product) ? min(count($product), 8) : 2); ?>
-      </div>
-    </div>
-    <div class="ops">
-      <div><small>Jam pelayanan</small><b>08.00 – 17.00 WIB</b></div>
-      <span class="badge-s" id="opsBadge">BUKA</span>
-    </div>
-  </section>
-
-  <!-- STOK -->
-  <section class="a-stok panel">
-    <div class="pt">Ketersediaan stok hari ini <span class="live">Live</span></div>
-    <div class="fill">
-      <div id="stokCar" class="carousel slide" data-ride="carousel" data-pause="false">
-        <div class="carousel-inner">
-          <?php foreach ($daftarCabang as $index => $cab): ?>
-            <?php $s = $stok[$cab[0]] ?? []; ?>
-            <div class="carousel-item s-slide <?= $index === 0 ? 'active' : '' ?>" data-interval="<?= $cab[3] ?>">
-              <div class="s-name"><b><?= $e($cab[1]) ?></b><span><?= $e($cab[2]) ?></span></div>
-              <div class="s-row">
-                <?php foreach ($tier as $t): ?>
-                  <div class="s-col">
-                    <div class="t"><?= $e($t[1]) ?></div>
-                    <div class="n"><?= $s[$t[0]] ?? '-' ?><small>ekor</small></div>
-                    <div class="r"><?= $e($t[2]) ?></div>
+            </div>
+            <div class="carousel-item">
+              <div class="product-fill">
+                <img class="product-foto" src="<?= base_url('assets/img/fotoinfo8.png') ?>" alt="Domba & Kambing NusaQu">
+                <div class="product-overlay">
+                  <div>
+                    <span class="product-badge-cat">DOKA UNGGULAN</span>
+                    <div class="product-nama">Domba &amp; Kambing Qurban</div>
+                    <div class="product-bobot"><i class="fas fa-check-circle mr-1"></i> Sehat, Gemuk &amp; Layak Qurban</div>
+                    <div class="product-harga">Gratis Perawatan Hingga H-1</div>
                   </div>
-                <?php endforeach; ?>
+                  <div>
+                    <span class="mitra-badge"><i class="fas fa-shield-halved"></i> Garansi Sehat NusaQu</span>
+                  </div>
+                </div>
               </div>
             </div>
-          <?php endforeach; ?>
+          <?php endif; ?>
         </div>
-        <?php nq_ind('stokCar', count($daftarCabang)); ?>
+
+        <ol class="carousel-indicators">
+          <?php $totalSlides = !empty($product) ? min(count($product), 8) : 2; ?>
+          <?php for ($i = 0; $i < $totalSlides; $i++): ?>
+            <li data-target="#productCarousel" data-slide-to="<?= $i ?>" class="<?= $i === 0 ? 'active' : '' ?>"></li>
+          <?php endfor; ?>
+        </ol>
       </div>
+    </div>
+
+    <div class="ops">
+      <div class="ops-left">
+        <i class="far fa-clock"></i>
+        <div>
+          <span class="ops-label d-block">JAM PELAYANAN</span>
+          <div class="ops-time">08.00 – 17.00 WIB</div>
+        </div>
+      </div>
+      <span class="ops-status" id="opsBadge">BUKA</span>
     </div>
   </section>
 
-  <!-- SCAN -->
-  <section class="a-scan panel">
-    <div class="pt">Akses cepat pelanggan</div>
-    <div class="fill">
-      <div id="scanCar" class="carousel slide carousel-fade" data-ride="carousel" data-interval="6000" data-pause="false">
-        <div class="carousel-inner">
-          <?php foreach ([
-            ['Scan QR katalog','Arahkan kamera HP untuk melihat daftar harga, bobot, dan video detail tiap hewan.','katalog'],
-            ['Klaim souvenir kunjungan','Scan dan tunjukkan QR ini kepada tim Pelayanan Tamu kami.','hadiah'],
-          ] as $i => $sc): ?>
-            <div class="carousel-item scan <?= $i === 0 ? 'active' : '' ?>">
-              <div><h3><?= $e($sc[0]) ?></h3><p><?= $e($sc[1]) ?></p></div>
-              <div class="qrb"><img src="<?= $qr ?>https://nusaqu.id/<?= $sc[2] ?>" alt="QR <?= $e($sc[0]) ?>"></div>
+  <!-- ================= STOK HARI INI ================= -->
+  <section class="area-stok panel">
+    <div class="panel-head head-primary"><i class="fas fa-chart-bar"></i> KETERSEDIAAN STOK HARI INI</div>
+    <div id="stokCar" class="carousel slide stok-carousel" data-ride="carousel" data-pause="false">
+      <div class="carousel-inner">
+        <?php
+          $daftarCabang = [
+            ['key' => 'all',         'nama' => 'TOTAL SELURUH CABANG',     'icon' => 'fa-warehouse',    'chip' => 'LIVE UPDATE', 'interval' => 6500],
+            ['key' => 'tajurhalang', 'nama' => 'NUSA FARM TAJURHALANG',    'icon' => 'fa-location-dot', 'chip' => 'CABANG BOGOR', 'interval' => 4500],
+            ['key' => 'ciseeng',     'nama' => 'NUSA FARM CISEENG',        'icon' => 'fa-location-dot', 'chip' => 'CABANG BOGOR', 'interval' => 4500],
+            ['key' => 'bekasi',      'nama' => 'NUSA FARM BEKASI',         'icon' => 'fa-location-dot', 'chip' => 'CABANG BEKASI', 'interval' => 4500],
+            ['key' => 'sasak',       'nama' => 'NUSA FARM SASAK PANJANG',  'icon' => 'fa-location-dot', 'chip' => 'CABANG BOGOR', 'interval' => 4500],
+            ['key' => 'jampang',     'nama' => 'NUSA FARM JAMPANG',        'icon' => 'fa-location-dot', 'chip' => 'CABANG BOGOR', 'interval' => 4500],
+            ['key' => 'depok',       'nama' => 'NUSA FARM DEPOK',          'icon' => 'fa-location-dot', 'chip' => 'CABANG DEPOK', 'interval' => 4500],
+            ['key' => 'bandung',     'nama' => 'NUSA FARM BANDUNG',        'icon' => 'fa-location-dot', 'chip' => 'CABANG BANDUNG', 'interval' => 4500],
+            ['key' => 'klaten',      'nama' => 'NUSA FARM KLATEN',         'icon' => 'fa-location-dot', 'chip' => 'CABANG JATENG', 'interval' => 4500],
+          ];
+        ?>
+        <?php foreach ($daftarCabang as $index => $cab): ?>
+          <?php $s = $stok[$cab['key']] ?? []; ?>
+          <div class="carousel-item <?= $index === 0 ? 'active' : '' ?>" data-interval="<?= $cab['interval'] ?>">
+            <div class="stok-slide-label">
+              <i class="fas <?= $cab['icon'] ?>"></i> <?= $cab['nama'] ?>
+              <span class="lbl-chip"><?= $cab['chip'] ?></span>
             </div>
-          <?php endforeach; ?>
-        </div>
-        <?php nq_ind('scanCar', 2); ?>
-      </div>
-    </div>
-  </section>
-
-  <!-- PROMO -->
-  <section class="a-promo panel">
-    <div class="pt">Promo &amp; penawaran spesial</div>
-    <div class="fill">
-      <div id="promoCar" class="carousel slide carousel-fade" data-ride="carousel" data-interval="5500" data-pause="false">
-        <div class="carousel-inner">
-          <div class="carousel-item active pm">
-            <div class="lbl">Gratis biaya pengiriman wilayah</div>
-            <div class="og">
-              <?php foreach (['Jabodetabek','Bandung Raya','Solo Raya'] as $kota): ?>
-                <div><b><?= $kota ?></b><span>S&amp;K berlaku</span></div>
-              <?php endforeach; ?>
+            <div class="stok-grid">
+              <div class="stok-card t-eko">
+                <small class="stok-label">SAPI EKONOMIS</small>
+                <div class="stok-num"><?= $s[3] ?? '-' ?><small class="unit">ekor</small></div>
+                <span class="stok-range">275 – 500 kg</span>
+              </div>
+              <div class="stok-card t-med">
+                <small class="stok-label">SAPI MEDIUM</small>
+                <div class="stok-num"><?= $s[2] ?? '-' ?><small class="unit">ekor</small></div>
+                <span class="stok-range">525 – 750 kg</span>
+              </div>
+              <div class="stok-card t-prem">
+                <small class="stok-label">SAPI PREMIUM</small>
+                <div class="stok-num"><?= $s[1] ?? '-' ?><small class="unit">ekor</small></div>
+                <span class="stok-range">775 – 1000++ kg</span>
+              </div>
+              <div class="stok-card t-bali">
+                <small class="stok-label">SAPI BALI</small>
+                <div class="stok-num"><?= $s[5] ?? '-' ?><small class="unit">ekor</small></div>
+                <span class="stok-range">275 – 500 kg</span>
+              </div>
+              <div class="stok-card t-doka">
+                <small class="stok-label">DOKA</small>
+                <div class="stok-num"><?= $s[4] ?? '-' ?><small class="unit">ekor</small></div>
+                <span class="stok-range">Domba &amp; Kambing</span>
+              </div>
             </div>
           </div>
-          <div class="carousel-item pm">
-            <div class="lbl">Program tabungan qurban</div>
-            <div class="big"><small>DP mulai</small>Rp1.000.000</div>
-            <div class="sub">Cicilan ringan, amanah &amp; terencana bersama nusa<span class="q">Q</span>u</div>
+        <?php endforeach; ?>
+      </div>
+
+      <ol class="carousel-indicators">
+        <?php foreach ($daftarCabang as $index => $cab): ?>
+          <li data-target="#stokCar" data-slide-to="<?= $index ?>" class="<?= $index === 0 ? 'active' : '' ?>"></li>
+        <?php endforeach; ?>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================= SCAN QR + PROMO ================= -->
+  <div class="area-scanpromo">
+    <section class="panel scan-panel">
+      <div class="panel-head head-primary"><i class="fas fa-qrcode"></i> AKSES CEPAT PELANGGAN</div>
+      <div id="scanCar" class="carousel slide scan-carousel" data-ride="carousel" data-interval="6000" data-pause="false">
+        <div class="carousel-inner">
+          <div class="carousel-item active">
+            <div class="scan-body">
+              <div class="scan-info">
+                <span class="scan-badge"><i class="fas fa-mobile-screen"></i> KATALOG DIGITAL</span>
+                <div class="scan-title">SCAN QR KATALOG</div>
+                <p class="scan-text">Arahkan kamera HP Anda untuk melihat daftar harga, bobot, dan video detail tiap hewan.</p>
+              </div>
+              <div class="scan-qr-box">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://nusaqu.id/katalog" alt="QR Katalog">
+              </div>
+            </div>
+          </div>
+
+          <div class="carousel-item">
+            <div class="scan-body">
+              <div class="scan-info">
+                <span class="scan-badge"><i class="fas fa-gift"></i> SOUVENIR PENGUNJUNG</span>
+                <div class="scan-title">HADIAH MENARIK MENANTI!</div>
+                <p class="scan-text">Scan &amp; tunjukkan QR ini kepada tim Pelayanan Tamu kami untuk klaim souvenir kunjungan.</p>
+              </div>
+              <div class="scan-qr-box">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://nusaqu.id/hadiah" alt="QR Hadiah">
+              </div>
+            </div>
           </div>
         </div>
-        <?php nq_ind('promoCar', 2); ?>
+        <ol class="carousel-indicators">
+          <li data-target="#scanCar" data-slide-to="0" class="active"></li>
+          <li data-target="#scanCar" data-slide-to="1"></li>
+        </ol>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- PROGRAM -->
-  <section class="a-prog panel">
-    <div class="pt">Program &amp; layanan NusaQu</div>
-    <div class="fill">
-      <div id="progCar" class="carousel slide carousel-fade" data-ride="carousel" data-interval="7000" data-pause="false">
+    <section class="panel promo-panel">
+      <div class="panel-head head-emerald"><i class="fas fa-sparkles"></i> PROMO &amp; PENAWARAN SPESIAL</div>
+      <div id="promoCar" class="carousel slide promo-carousel" data-ride="carousel" data-interval="5500" data-pause="false">
         <div class="carousel-inner">
-          <?php foreach ($programs as $i => $grp): ?>
-            <div class="carousel-item pg <?= $i === 0 ? 'active' : '' ?>">
-              <?php foreach ($grp as $pr): ?>
-                <div><i class="fas <?= $pr[0] ?>"></i><div><b><?= $e($pr[1]) ?></b><span><?= $e($pr[2]) ?></span></div></div>
-              <?php endforeach; ?>
+          <div class="carousel-item active">
+            <div class="promo-card promo-ongkir m-2">
+              <div class="promo-header-tag"><i class="fas fa-truck-fast"></i> GRATIS BIAYA PENGIRIMAN WILAYAH</div>
+              <div class="ongkir-grid">
+                <div class="ongkir-item">
+                  <div class="ongkir-city">JABODETABEK</div>
+                  <div class="ongkir-sk">S&amp;K Berlaku</div>
+                </div>
+                <div class="ongkir-item">
+                  <div class="ongkir-city">BANDUNG RAYA</div>
+                  <div class="ongkir-sk">S&amp;K Berlaku</div>
+                </div>
+                <div class="ongkir-item">
+                  <div class="ongkir-city">SOLO RAYA</div>
+                  <div class="ongkir-sk">S&amp;K Berlaku</div>
+                </div>
+              </div>
             </div>
-          <?php endforeach; ?>
-        </div>
-        <?php nq_ind('progCar', count($programs)); ?>
-      </div>
-    </div>
-  </section>
-
-  <!-- FAQ -->
-  <section class="a-faq panel">
-    <div class="pt">Pertanyaan yang sering diajukan</div>
-    <div class="fill">
-      <div id="faqCar" class="carousel slide carousel-fade" data-ride="carousel" data-interval="8000" data-pause="false">
-        <div class="carousel-inner">
-          <?php foreach ($faq as $i => $grp): ?>
-            <div class="carousel-item fq <?= $i === 0 ? 'active' : '' ?>">
-              <?php foreach ($grp as $f): ?>
-                <div><b><?= $e($f[0]) ?></b><span><?= $e($f[1]) ?></span></div>
-              <?php endforeach; ?>
-            </div>
-          <?php endforeach; ?>
-        </div>
-        <?php nq_ind('faqCar', count($faq)); ?>
-      </div>
-    </div>
-  </section>
-
-  <!-- TESTIMONI -->
-  <section class="a-testi panel">
-    <div class="pt">Kata pelanggan kami</div>
-    <div class="fill">
-      <div id="testiCar" class="carousel slide carousel-fade" data-ride="carousel" data-interval="7000" data-pause="false">
-        <div class="carousel-inner">
-          <?php foreach ($testi as $i => $t): ?>
-            <div class="carousel-item tc <?= $i === 0 ? 'active' : '' ?>">
-              <div class="st"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
-              <p>“<?= $e($t[0]) ?>”</p>
-              <small><?= $e($t[1]) ?>, <?= $e($t[2]) ?></small>
-            </div>
-          <?php endforeach; ?>
-        </div>
-        <?php nq_ind('testiCar', count($testi)); ?>
-      </div>
-    </div>
-  </section>
-
-  <!-- CABANG -->
-  <section class="a-cab panel">
-    <div class="pt">Jaringan kandang cabang NusaQu <span class="tag"><?= count($cabangInfo) ?> lokasi</span></div>
-    <div class="fill">
-      <div id="cabangCar" class="carousel slide carousel-fade" data-ride="carousel" data-pause="false">
-        <div class="carousel-inner">
-          <div class="carousel-item active bl" data-interval="6000">
-            <?php foreach ($cabangInfo as $c): ?><div><i class="fas fa-location-dot"></i><?= $e($c[0]) ?></div><?php endforeach; ?>
           </div>
-          <?php foreach ($cabangInfo as $c): ?>
-            <div class="carousel-item bs" data-interval="4500">
-              <div class="ph" style="background-image:url('<?= $img($c[3]) ?>')"></div>
-              <div><b><?= $e($c[0]) ?></b><p><?= $e($c[1]) ?></p><em><?= $e($c[2]) ?></em></div>
+
+          <div class="carousel-item">
+            <div class="promo-card promo-tabungan m-2">
+              <div class="d-flex justify-content-between align-items-center">
+                <div>
+                  <div class="promo-sub">PROGRAM TABUNGAN QURBAN</div>
+                  <div class="promo-price"><span>DP Mulai</span> Rp1.000.000</div>
+                  <small class="text-muted font-weight-bold d-block mt-1">Cicilan ringan, amanah &amp; terencana bersama <b>nusa<span class="q">Q</span>u</b></small>
+                </div>
+                <div class="jar-badge">
+                  <i class="fas fa-seedling"></i>
+                  <small>AMANAH</small>
+                </div>
+              </div>
             </div>
-          <?php endforeach; ?>
+          </div>
         </div>
-        <?php nq_ind('cabangCar', count($cabangInfo) + 1); ?>
+        <ol class="carousel-indicators">
+          <li data-target="#promoCar" data-slide-to="0" class="active"></li>
+          <li data-target="#promoCar" data-slide-to="1"></li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= PROGRAM / PRODUK ================= -->
+  <section class="area-prog panel">
+    <div class="panel-head head-navy"><i class="fas fa-grid-2"></i> PROGRAM &amp; LAYANAN NUSAQU</div>
+    <div id="progCar" class="carousel slide prog-body" data-ride="carousel" data-interval="7000" data-pause="false">
+      <div class="carousel-inner">
+        <div class="carousel-item active"><div class="prog-slide">
+          <div class="prog-card"><div class="prog-ic"><i class="fas fa-piggy-bank"></i></div><div class="prog-name">TABUNGAN QURBAN</div><div class="prog-desc">Menabung ringan tiap bulan, ibadah qurban lebih terencana.</div></div>
+          <div class="prog-card"><div class="prog-ic"><i class="fas fa-handshake"></i></div><div class="prog-name">KEMITRAAN TERNAK</div><div class="prog-desc">Budidaya bersama dengan sistem bagi hasil yang adil.</div></div>
+          <div class="prog-card"><div class="prog-ic"><i class="fas fa-store"></i></div><div class="prog-name">PROGRAM RESELLER</div><div class="prog-desc">Peluang usaha qurban dengan dukungan penuh NusaQu.</div></div>
+        </div></div>
+        <div class="carousel-item"><div class="prog-slide">
+          <div class="prog-card"><div class="prog-ic"><i class="fas fa-bolt"></i></div><div class="prog-name">QURBAN PRAKTIS</div><div class="prog-desc">Pesan, bayar, kirim — semua diurus hingga ke lokasi tujuan.</div></div>
+          <div class="prog-card"><div class="prog-ic"><i class="fas fa-graduation-cap"></i></div><div class="prog-name">LIVESTOCK BOOTCAMP</div><div class="prog-desc">Pelatihan intensif manajemen peternakan &amp; qurban modern.</div></div>
+          <div class="prog-card"><div class="prog-ic"><i class="fas fa-mosque"></i></div><div class="prog-name">MASQUDE</div><div class="prog-desc">Program qurban terpadu khusus masjid &amp; komunitas.</div></div>
+        </div></div>
+        <div class="carousel-item"><div class="prog-slide">
+          <div class="prog-card"><div class="prog-ic"><i class="fas fa-stethoscope"></i></div><div class="prog-name">LAYANAN KESEHATAN</div><div class="prog-desc">Pemeriksaan &amp; perawatan rutin oleh dokter hewan ahli.</div></div>
+          <div class="prog-card"><div class="prog-ic"><i class="fas fa-seedling"></i></div><div class="prog-name">PAKAN TERNAK</div><div class="prog-desc">Formulasi pakan bernutrisi untuk pertumbuhan optimal.</div></div>
+          <div class="prog-card"><div class="prog-ic"><i class="fas fa-leaf"></i></div><div class="prog-name">PUPUK ORGANIK</div><div class="prog-desc">Pupuk organik ramah lingkungan dari olahan kandang.</div></div>
+        </div></div>
+      </div>
+      <ol class="carousel-indicators">
+        <li data-target="#progCar" data-slide-to="0" class="active"></li>
+        <li data-target="#progCar" data-slide-to="1"></li>
+        <li data-target="#progCar" data-slide-to="2"></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================= FAQ ================= -->
+  <section class="area-faq panel">
+    <div class="panel-head head-primary"><i class="fas fa-circle-question"></i> PERTANYAAN YANG SERING DITANYAKAN</div>
+    <div class="faq-wrap">
+      <div id="faqCar" class="carousel slide" data-ride="carousel" data-interval="8000" data-pause="false">
+        <div class="carousel-inner">
+          <div class="carousel-item active">
+            <div class="faq-list">
+              <div class="faq-item">
+                <span class="q-ic">Q1</span>
+                <div><div class="faq-q">Apakah hewan qurban bisa dicicil?</div><div class="faq-a">Bisa, melalui Program Tabungan Qurban dengan DP ringan mulai Rp1 juta.</div></div>
+              </div>
+              <div class="faq-item">
+                <span class="q-ic">Q2</span>
+                <div><div class="faq-q">Apakah bisa memilih hewan langsung?</div><div class="faq-a">Bisa. Anda dapat melihat &amp; memilih langsung di kandang didampingi tim Sales.</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="carousel-item">
+            <div class="faq-list">
+              <div class="faq-item">
+                <span class="q-ic">Q3</span>
+                <div><div class="faq-q">Apakah kesehatan hewan terjamin?</div><div class="faq-a">Ya. Seluruh hewan lolos pemeriksaan dokter hewan dan dilengkapi SKKH resmi.</div></div>
+              </div>
+              <div class="faq-item">
+                <span class="q-ic">Q4</span>
+                <div><div class="faq-q">Apakah melayani pengiriman luar kota?</div><div class="faq-a">Ya, gratis ongkir Jabodetabek, Bandung Raya &amp; Solo Raya (S&amp;K berlaku).</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <ol class="carousel-indicators">
+          <li data-target="#faqCar" data-slide-to="0" class="active"></li>
+          <li data-target="#faqCar" data-slide-to="1"></li>
+        </ol>
       </div>
     </div>
   </section>
 
-  <!-- FOOTER -->
-  <footer class="a-foot">
-    <div class="fl">Info pelayanan</div>
-    <div class="fm">
-      <div class="mt-track">
-        <?php for ($k = 0; $k < 2; $k++): ?>
-          <div<?= $k ? ' aria-hidden="true"' : '' ?>>Selamat datang di kantor NusaQu — silakan registrasi di meja Pelayanan Tamu<i>•</i>Jaga kebersihan area kantor &amp; kandang<i>•</i>Dilarang memberi makan hewan tanpa pendampingan petugas<i>•</i>Utamakan keselamatan dan kenyamanan bersama<i>•</i></div>
-        <?php endfor; ?>
+  <!-- ================= SECTION BAWAH ================= -->
+  <section class="area-bottom">
+    <div class="testi-wrap">
+      <div class="bottom-title"><i class="fas fa-star"></i> TESTIMONI PELANGGAN</div>
+      <div id="testiCar" class="carousel slide" data-ride="carousel" data-interval="7000" data-pause="false">
+        <div class="carousel-inner">
+          <div class="carousel-item active"><div class="testi-card d-flex">
+            <div class="testi-photo"><i class="fas fa-user-check"></i></div>
+            <div>
+              <div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+              <p class="testi-text">“Pelayanan memuaskan, hewannya sehat dan sesuai syariah. Terima kasih nusaQu!”</p>
+              <div class="testi-name">Bpk. Ahmad F. <span>• Jakarta</span></div>
+            </div>
+          </div></div>
+          <div class="carousel-item"><div class="testi-card d-flex">
+            <div class="testi-photo"><i class="fas fa-user-check"></i></div>
+            <div>
+              <div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+              <p class="testi-text">“Timbangannya transparan, dokumen lengkap. Sangat recommended untuk keluarga!”</p>
+              <div class="testi-name">Ibu Siti Rahma <span>• Bogor</span></div>
+            </div>
+          </div></div>
+          <div class="carousel-item"><div class="testi-card d-flex">
+            <div class="testi-photo"><i class="fas fa-user-check"></i></div>
+            <div>
+              <div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+              <p class="testi-text">“Pengiriman tepat waktu, sapi sampai dalam kondisi prima dan terawat.”</p>
+              <div class="testi-name">Bpk. Dedi K. <span>• Depok</span></div>
+            </div>
+          </div></div>
+        </div>
+        <ol class="carousel-indicators">
+          <li data-target="#testiCar" data-slide-to="0" class="active"></li>
+          <li data-target="#testiCar" data-slide-to="1"></li>
+          <li data-target="#testiCar" data-slide-to="2"></li>
+        </ol>
       </div>
     </div>
-    <div class="fs">
-      <span><i class="fab fa-instagram"></i>@nusaqu.id</span>
-      <span><i class="fab fa-whatsapp"></i>0811-1278-888</span>
+
+    <div class="gallery">
+      <div id="galCar" class="carousel slide h-100" data-ride="carousel" data-interval="5000" data-pause="false">
+        <div class="carousel-inner">
+          <div class="carousel-item active"><div class="d-flex h-100">
+            <div class="thumb" style="background-image:url('<?= base_url("assets/img/fotoinfo1.png") ?>')"></div>
+            <div class="thumb" style="background-image:url('<?= base_url("assets/img/fotoinfo8.png") ?>')"></div>
+            <div class="thumb" style="background-image:url('<?= base_url("assets/img/fotoinfo3.jpg") ?>')"></div>
+          </div></div>
+          <div class="carousel-item"><div class="d-flex h-100">
+            <div class="thumb" style="background-image:url('<?= base_url("assets/img/fotoinfo7.png") ?>')"></div>
+            <div class="thumb" style="background-image:url('<?= base_url("assets/img/fotoinfo5.png") ?>')"></div>
+            <div class="thumb" style="background-image:url('<?= base_url("assets/img/fotoinfo6.png") ?>')"></div>
+          </div></div>
+        </div>
+        <ol class="carousel-indicators">
+          <li data-target="#galCar" data-slide-to="0" class="active"></li>
+          <li data-target="#galCar" data-slide-to="1"></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="branch-wrap">
+      <div class="bottom-title"><i class="fas fa-map-location-dot"></i> JARINGAN KANDANG CABANG NUSAQU</div>
+      <div id="cabangCar" class="carousel slide" data-ride="carousel" data-pause="false">
+        <div class="carousel-inner">
+          <div class="carousel-item active" data-interval="6000">
+            <div class="branch-grid">
+              <div class="branch-pill active"><i class="fas fa-location-dot"></i> Nusa Farm Tajurhalang</div>
+              <div class="branch-pill"><i class="fas fa-location-dot"></i> Nusa Farm Ciseeng</div>
+              <div class="branch-pill"><i class="fas fa-location-dot"></i> Nusa Farm Bekasi</div>
+              <div class="branch-pill"><i class="fas fa-location-dot"></i> Nusa Farm Sasak Panjang</div>
+              <div class="branch-pill"><i class="fas fa-location-dot"></i> Nusa Farm Jampang</div>
+              <div class="branch-pill"><i class="fas fa-location-dot"></i> Nusa Farm Depok</div>
+              <div class="branch-pill"><i class="fas fa-location-dot"></i> Nusa Farm Bandung</div>
+              <div class="branch-pill"><i class="fas fa-location-dot"></i> Nusa Farm Klaten</div>
+            </div>
+          </div>
+          <div class="carousel-item" data-interval="4500"><div class="branch-slide">
+            <div class="branch-photo" style="background-image:url('<?= base_url("assets/img/fotoinfo1.png") ?>')"></div>
+            <div><div class="branch-name">NUSA FARM TAJURHALANG</div><div class="branch-desc">Kandang utama &amp; pusat pelayanan pelanggan NusaQu.</div><span class="branch-chip"><i class="fas fa-location-dot"></i> Kab. Bogor</span></div>
+          </div></div>
+          <div class="carousel-item" data-interval="4500"><div class="branch-slide">
+            <div class="branch-photo" style="background-image:url('<?= base_url("assets/img/fotoinfo3.jpg") ?>')"></div>
+            <div><div class="branch-name">NUSA FARM CISEENG</div><div class="branch-desc">Sentra sapi qurban berkualitas dengan perawatan terbaik.</div><span class="branch-chip"><i class="fas fa-location-dot"></i> Kab. Bogor</span></div>
+          </div></div>
+          <div class="carousel-item" data-interval="4500"><div class="branch-slide">
+            <div class="branch-photo" style="background-image:url('<?= base_url("assets/img/fotoinfo5.png") ?>')"></div>
+            <div><div class="branch-name">NUSA FARM BEKASI</div><div class="branch-desc">Melayani kebutuhan qurban wilayah Bekasi &amp; sekitarnya.</div><span class="branch-chip"><i class="fas fa-location-dot"></i> Bekasi</span></div>
+          </div></div>
+          <div class="carousel-item" data-interval="4500"><div class="branch-slide">
+            <div class="branch-photo" style="background-image:url('<?= base_url("assets/img/fotoinfo8.png") ?>')"></div>
+            <div><div class="branch-name">NUSA FARM SASAK PANJANG</div><div class="branch-desc">Sentra domba &amp; kambing qurban unggulan.</div><span class="branch-chip"><i class="fas fa-location-dot"></i> Kab. Bogor</span></div>
+          </div></div>
+          <div class="carousel-item" data-interval="4500"><div class="branch-slide">
+            <div class="branch-photo" style="background-image:url('<?= base_url("assets/img/fotoinfo6.png") ?>')"></div>
+            <div><div class="branch-name">NUSA FARM JAMPANG</div><div class="branch-desc">Pusat penggemukan sapi dengan pakan bernutrisi.</div><span class="branch-chip"><i class="fas fa-location-dot"></i> Kab. Bogor</span></div>
+          </div></div>
+          <div class="carousel-item" data-interval="4500"><div class="branch-slide">
+            <div class="branch-photo" style="background-image:url('<?= base_url("assets/img/fotoinfo7.png") ?>')"></div>
+            <div><div class="branch-name">NUSA FARM DEPOK</div><div class="branch-desc">Pilihan hewan qurban terdekat untuk warga Depok.</div><span class="branch-chip"><i class="fas fa-location-dot"></i> Kota Depok</span></div>
+          </div></div>
+          <div class="carousel-item" data-interval="4500"><div class="branch-slide">
+            <div class="branch-photo" style="background-image:url('<?= base_url("assets/img/fotoinfo1.png") ?>')"></div>
+            <div><div class="branch-name">NUSA FARM BANDUNG</div><div class="branch-desc">Melayani kebutuhan qurban wilayah Bandung Raya.</div><span class="branch-chip"><i class="fas fa-location-dot"></i> Bandung</span></div>
+          </div></div>
+          <div class="carousel-item" data-interval="4500"><div class="branch-slide">
+            <div class="branch-photo" style="background-image:url('<?= base_url("assets/img/fotoinfo3.jpg") ?>')"></div>
+            <div><div class="branch-name">NUSA FARM KLATEN</div><div class="branch-desc">Sentra sapi Jawa Tengah untuk qurban premium.</div><span class="branch-chip"><i class="fas fa-location-dot"></i> Klaten</span></div>
+          </div></div>
+        </div>
+        <ol class="carousel-indicators">
+          <li data-target="#cabangCar" data-slide-to="0" class="active"></li>
+          <li data-target="#cabangCar" data-slide-to="1"></li>
+          <li data-target="#cabangCar" data-slide-to="2"></li>
+          <li data-target="#cabangCar" data-slide-to="3"></li>
+          <li data-target="#cabangCar" data-slide-to="4"></li>
+          <li data-target="#cabangCar" data-slide-to="5"></li>
+          <li data-target="#cabangCar" data-slide-to="6"></li>
+          <li data-target="#cabangCar" data-slide-to="7"></li>
+          <li data-target="#cabangCar" data-slide-to="8"></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FOOTER MARQUEE ================= -->
+  <footer class="area-footer">
+    <div class="foot-label"><i class="fas fa-bullhorn"></i> INFO PELAYANAN</div>
+    <div class="foot-marquee">
+      <div class="marquee-track">
+        <div class="marquee-content">Selamat datang di kantor NusaQu — Silakan registrasi di meja Pelayanan Tamu <i>•</i> Jaga kebersihan area kantor &amp; kandang <i>•</i> Dilarang memberi makan hewan tanpa pendampingan petugas <i>•</i> Utamakan keselamatan dan kenyamanan bersama <i>•</i></div>
+        <div class="marquee-content" aria-hidden="true">Selamat datang di kantor NusaQu — Silakan registrasi di meja Pelayanan Tamu <i>•</i> Jaga kebersihan area kantor &amp; kandang <i>•</i> Dilarang memberi makan hewan tanpa pendampingan petugas <i>•</i> Utamakan keselamatan dan kenyamanan bersama <i>•</i></div>
+      </div>
+    </div>
+    <div class="foot-soc">
+      <span class="soc-pill"><i class="fab fa-instagram ig"></i> @nusaqu.id</span>
+      <span class="soc-pill"><i class="fab fa-whatsapp wa"></i> 0811-1278-888</span>
     </div>
   </footer>
 </div>
@@ -542,9 +1108,11 @@ const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus
 const pad = n => n < 10 ? '0' + n : n;
 
 function tick(){
-  const d = new Date(), h = d.getHours();
+  const d = new Date();
+  const h = d.getHours();
   document.getElementById('jam').textContent = pad(h) + ':' + pad(d.getMinutes());
   document.getElementById('tanggal').textContent = hari[d.getDay()] + ', ' + d.getDate() + ' ' + bulan[d.getMonth()] + ' ' + d.getFullYear();
+
   const badge = document.getElementById('opsBadge');
   if (badge) {
     const isOpen = h >= 8 && h < 17;
