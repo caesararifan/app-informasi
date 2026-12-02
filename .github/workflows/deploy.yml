@@ -101,7 +101,7 @@ jobs:
             cd /home/u8917383/repositories/app-informasi
             git fetch origin main
             git reset --hard origin/main
-            rsync -a --delete \
+            rsync -a \
               --exclude='.env' \
               --exclude='.env.*' \
               --exclude='.htaccess' \
