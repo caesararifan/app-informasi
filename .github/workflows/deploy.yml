@@ -105,6 +105,39 @@ jobs:
             ' "$SECRETS_FILE"
 
             cd /home/u8917383/repositories/app-informasi
+            ENCRYPTION_KEY_MARKER="/home/u8917383/backups/app-informasi/encryption-key.sha256"
+            mkdir -p "$(dirname "$ENCRYPTION_KEY_MARKER")"
+
+            PRODUCTION_ENCRYPTION_KEY_HASH="$(php -r '$secrets = require $argv[1]; echo hash("sha256", $secrets["encryption_key"]);' "$SECRETS_FILE")"
+            if [ -z "$PRODUCTION_ENCRYPTION_KEY_HASH" ]; then
+              echo "Deployment blocked: production encryption key could not be verified."
+              exit 1
+            fi
+
+            if [ -f "$ENCRYPTION_KEY_MARKER" ]; then
+              EXPECTED_ENCRYPTION_KEY_HASH="$(cat "$ENCRYPTION_KEY_MARKER")"
+            else
+              LEGACY_ENCRYPTION_KEY="$(php -r 'define("BASEPATH", getcwd() . "/system/"); define("APPPATH", getcwd() . "/application/"); include "application/config/config.php"; echo isset($config["encryption_key"]) ? $config["encryption_key"] : "";')"
+              if [ -z "$LEGACY_ENCRYPTION_KEY" ]; then
+                echo "Deployment blocked: legacy application encryption key could not be read."
+                exit 1
+              fi
+
+              EXPECTED_ENCRYPTION_KEY_HASH="$(printf '%s' "$LEGACY_ENCRYPTION_KEY" | sha256sum | awk '{print $1}')"
+              unset LEGACY_ENCRYPTION_KEY
+            fi
+
+            if [ "$PRODUCTION_ENCRYPTION_KEY_HASH" != "$EXPECTED_ENCRYPTION_KEY_HASH" ]; then
+              echo "Deployment blocked: production encryption key differs from the existing application key."
+              exit 1
+            fi
+
+            if [ ! -f "$ENCRYPTION_KEY_MARKER" ]; then
+              MARKER_TMP="$ENCRYPTION_KEY_MARKER.tmp"
+              printf '%s\n' "$PRODUCTION_ENCRYPTION_KEY_HASH" > "$MARKER_TMP"
+              mv "$MARKER_TMP" "$ENCRYPTION_KEY_MARKER"
+            fi
+
             git fetch origin main
             git reset --hard origin/main
             DOCROOT="/home/u8917383/public_html/app.nusaqu.id"
