@@ -322,7 +322,11 @@
             cancelButtonText: 'Batal'
         }).then((result) => {
             if (result.isConfirmed) {
-                window.location.href = "<?= base_url('menu/delete/'); ?>" + id;
+                var deleteForm = document.createElement('form');
+                deleteForm.method = 'POST';
+                deleteForm.action = "<?= base_url('menu/delete/'); ?>" + encodeURIComponent(id);
+                document.body.appendChild(deleteForm);
+                deleteForm.submit();
             }
         });
     }

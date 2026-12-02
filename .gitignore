@@ -21,3 +21,4 @@ watzap_debug_log.txt
 watzap_error.log
 error_log
 wp.php
+application/config/secrets.php

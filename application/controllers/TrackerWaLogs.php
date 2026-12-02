@@ -6,6 +6,58 @@ class TrackerWaLogs extends CI_Controller {
     public function __construct() {
         parent::__construct();
         $this->load->model('TrackerWaLogs_model');
+
+        $public_methods = array('login', 'proses_login', 'webhook_receiver');
+        $current_method = $this->router->fetch_method();
+
+        if (!in_array($current_method, $public_methods, TRUE) && !$this->session->userdata('logwa_logged_in')) {
+            if ($this->input->is_ajax_request()) {
+                $this->output
+                    ->set_status_header(401)
+                    ->set_content_type('application/json')
+                    ->set_output(json_encode(array('status' => 'unauthorized', 'message' => 'Silakan login terlebih dahulu.')));
+                exit;
+            }
+
+            $this->session->set_flashdata('error', 'Sesi Anda telah habis, silakan login kembali.');
+            redirect('lognotifikasi/login');
+        }
+    }
+
+    private function _verify_user_password($username, $provided_password, $stored_password)
+    {
+        $stored_password = (string) $stored_password;
+        $provided_password = (string) $provided_password;
+
+        if (password_verify($provided_password, $stored_password)) {
+            return TRUE;
+        }
+
+        $hash_info = password_get_info($stored_password);
+        if (!empty($hash_info['algo']) || $stored_password === '' || $provided_password === '' || !hash_equals($stored_password, $provided_password)) {
+            return FALSE;
+        }
+
+        $new_hash = password_hash($provided_password, PASSWORD_DEFAULT);
+        if ($new_hash === FALSE) {
+            return FALSE;
+        }
+
+        $this->db->where('username', $username);
+        $this->db->where('password', $stored_password);
+        $updated = $this->db->update('user', array('password' => $new_hash));
+
+        if (!$updated) {
+            log_message('error', 'Failed to upgrade a legacy tracking user password hash.');
+            return FALSE;
+        }
+
+        if ($this->db->affected_rows() === 1) {
+            return TRUE;
+        }
+
+        $current_user = $this->db->get_where('user', array('username' => $username))->row_array();
+        return isset($current_user['password']) && password_verify($provided_password, $current_user['password']);
     }
 
     public function login() {
@@ -22,11 +74,12 @@ class TrackerWaLogs extends CI_Controller {
         $user = $this->db->get_where('user', ['username' => $username])->row_array();
 
         if ($user) {
-            if (password_verify($password, $user['password']) || $password == $user['password']) {
+            if ($this->_verify_user_password($username, $password, $user['password'])) {
                 $session_data = [
                     'logwa_username' => $user['username'],
                     'logwa_logged_in' => TRUE
                 ];
+                $this->session->sess_regenerate(TRUE);
                 $this->session->set_userdata($session_data);
                 redirect('lognotifikasi/index');
             } else {
@@ -100,16 +153,24 @@ class TrackerWaLogs extends CI_Controller {
 
     public function webhook_receiver() {
         $json_data = file_get_contents('php://input');
-        
-        // Log Debug (Bisa dimatikan nanti jika sudah stabil)
-        $log_file = FCPATH . 'watzap_debug_log.txt';
-        $log_message = date('Y-m-d H:i:s') . " | PAYLOAD: " . $json_data . PHP_EOL;
-        file_put_contents($log_file, $log_message, FILE_APPEND);
-
         $payload = json_decode($json_data, true);
 
-        // Watzap memiliki beberapa tipe payload, kita buat agar fleksibel
-        $data = isset($payload['data']) ? $payload['data'] : $payload;
+        if (!is_array($payload)) {
+            http_response_code(400);
+            echo json_encode(array('status' => 'error', 'message' => 'Payload tidak valid.'));
+            return;
+        }
+
+        $data = isset($payload['data']) && is_array($payload['data']) ? $payload['data'] : $payload;
+        $expected_number_key = (string) $this->config->item('watzap_number_key');
+        $received_number_key = isset($data['number_key']) ? (string) $data['number_key'] : (isset($payload['number_key']) ? (string) $payload['number_key'] : '');
+
+        if ($expected_number_key === '' || $received_number_key === '' || !hash_equals($expected_number_key, $received_number_key)) {
+            log_message('error', 'Rejected WatZap webhook because its number key was invalid.');
+            http_response_code(401);
+            echo json_encode(array('status' => 'unauthorized'));
+            return;
+        }
 
         if (!empty($data)) {
             $message_id = isset($data['message_id']) ? $data['message_id'] : '';
@@ -120,7 +181,7 @@ class TrackerWaLogs extends CI_Controller {
             if(isset($data['message_ack'])) $status_raw = $data['message_ack'];
             elseif(isset($data['status'])) $status_raw = $data['status'];
             
-            $status_raw = strtolower($status_raw);
+            $status_raw = strtolower((string) $status_raw);
             $is_from_me = isset($data['is_from_me']) ? $data['is_from_me'] : false;
 
             // Bersihkan format nomor HP
@@ -157,7 +218,7 @@ class TrackerWaLogs extends CI_Controller {
             // ==============================================================
             // TAHAP 3: UPDATE STATUS KE DATABASE
             // ==============================================================
-            if ($mapped_status && $message_id) {
+            if ($is_from_me && $mapped_status && $message_id) {
                 
                 // Cari berdasarkan ID asli yang sudah ditangkap di Tahap 1
                 $this->db->where('message_id', $message_id);

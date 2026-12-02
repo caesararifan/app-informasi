@@ -76,23 +76,29 @@
                                                   
                                                     <td>
 
-                                                    <?php if ($rows->password == NULL) {
+                                                    <?php if (empty($rows->has_account)) {
 
-                                                        echo anchor('admin/generate_akun/' .$rows->id_customer,'<button class="btn btn-small btn-info"><i class="fa fa-info-circle"></i> Generate Akun </button>');
+                                                        echo '<form method="post" action="'.base_url('admin/generate_akun/'.$rows->id_customer).'" class="d-inline">';
+                                                        echo '<button type="submit" class="btn btn-small btn-info"><i class="fa fa-info-circle"></i> Generate Akun</button>';
+                                                        echo '</form>';
 
                                                         
 
                                                     } ?>
 
-                                                        <button 
+                                                        <?php if (!empty($rows->has_account)) : ?>
+                                                        <button
                                                             type="button"
                                                             class="btn btn-small btn-success btn-show-password"
-                                                            data-toggle="modal"
-                                                            data-target="#passwordModal"
-                                                            data-name="<?= $rows->no_customer ?>"
-                                                            data-password="<?php echo $this->encryption->decrypt($rows->plain_password) ?>">
+                                                            data-name="<?= html_escape($rows->no_customer) ?>"
+                                                            data-id="<?= (int) $rows->id_customer ?>">
                                                             <i class="fa fa-info-circle"></i> Detail
                                                         </button>
+                                                        <?php else : ?>
+                                                        <button type="button" class="btn btn-small btn-secondary" disabled>
+                                                            Akun Belum Dibuat
+                                                        </button>
+                                                        <?php endif; ?>
                                                         
                                                          <button type="button" class="btn btn-warning btn-sm btn-edit" 
                                                         data-id="<?php echo $rows->id_customer; ?>"
@@ -364,14 +370,34 @@ Terima Kasih
                                                                                                             <script>
                                                         $(document).ready(function() {
                                                             $('.btn-show-password').on('click', function() {
-                                                                const name = $(this).data('name');
-                                                                const password = $(this).data('password');
+                                                                var button = $(this);
+                                                                var customerId = button.data('id');
 
-                                                                console.log("Nama:", name);       // DEBUG
-                                                                console.log("Password:", password); // DEBUG
+                                                                $('#modalNama').text(button.data('name'));
+                                                                $('#modalPassword').text('Memuat kata sandi...');
+                                                                $('#passwordModal').modal('show');
 
-                                                                $('#modalNama').text(name);
-                                                                $('#modalPassword').text(password);
+                                                                $.ajax({
+                                                                    url: '<?= base_url('admin/get_customer_initial_password'); ?>',
+                                                                    type: 'POST',
+                                                                    data: { id_customer: customerId },
+                                                                    dataType: 'json'
+                                                                }).done(function(response) {
+                                                                    if (response && response.status === 'success' && typeof response.password === 'string') {
+                                                                        $('#modalPassword').text(response.password);
+                                                                    } else {
+                                                                        $('#modalPassword').text(
+                                                                            (response && response.message) || 'Kata sandi awal tidak tersedia.'
+                                                                        );
+                                                                    }
+                                                                }).fail(function() {
+                                                                    $('#modalPassword').text('Kata sandi tidak dapat dimuat. Silakan coba kembali.');
+                                                                });
+                                                            });
+
+                                                            $('#passwordModal').on('hidden.bs.modal', function() {
+                                                                $('#modalNama').text('');
+                                                                $('#modalPassword').text('');
                                                             });
                                                         });
                                                         </script>

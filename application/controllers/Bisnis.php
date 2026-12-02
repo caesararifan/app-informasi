@@ -982,9 +982,9 @@ class Bisnis extends CI_Controller
 		$config = [
 
 			'protocol' => 'smtp',
-			'smtp_host' => 'ssl://app.nusaqu.id',
-			'smtp_user' => 'admin@app.nusaqu.id',
-			'smtp_pass' => '12rahasia',
+			'smtp_host' => $this->config->item('smtp_bisnis_host'),
+			'smtp_user' => $this->config->item('smtp_bisnis_user'),
+			'smtp_pass' => $this->config->item('smtp_bisnis_pass'),
 			'smtp_port' => 465,
 			'mailtype' => 'html',
 			'charset' => 'utf-8',

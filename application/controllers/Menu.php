@@ -22,6 +22,39 @@ class menu extends CI_Controller
 		      
         
 	}
+  private function _require_staff_login()
+  {
+      if ($this->session->userdata('username')) {
+          return TRUE;
+      }
+
+      $this->session->set_flashdata('message', 'Silakan login sebagai staf terlebih dahulu.');
+      redirect('auth/admin');
+      return FALSE;
+  }
+
+  private function _require_staff_or_reseller_login()
+  {
+      if ($this->session->userdata('username') || $this->session->userdata('no_reseller')) {
+          return TRUE;
+      }
+
+      $this->session->set_flashdata('message', 'Silakan login terlebih dahulu.');
+      redirect('auth');
+      return FALSE;
+  }
+
+  private function _require_nusafarm_login()
+  {
+      if ($this->session->userdata('no_pegawai') && $this->session->userdata('id_pegawai')) {
+          return TRUE;
+      }
+
+      $this->session->set_flashdata('message', 'Silakan login sebagai pegawai NusaFarm terlebih dahulu.');
+      redirect('auth/nusafarm');
+      return FALSE;
+  }
+
   public function get_provinces() {
         // Use file_get_contents to get data from API
         $url = 'https://emsifa.github.io/api-wilayah-indonesia/api/provinces.json';
@@ -211,6 +244,10 @@ public function search_cards() {
 
 
 	   public function detail() {
+        if (!$this->_require_staff_login()) {
+            return;
+        }
+
         // Load data untuk list (jika ada)
         $this->load->model('Menu_model');
         $data['formsurvey'] = $this->Menu_model->get_formsurvey()->result(); // Misalnya mengambil list card dari model
@@ -247,6 +284,15 @@ public function search_cards() {
 
 
 	public function delete($id) {
+    if (!$this->_require_staff_login()) {
+        return;
+    }
+
+    if ($this->input->method(TRUE) !== 'POST') {
+        show_error('Metode permintaan tidak diizinkan.', 405);
+        return;
+    }
+
     // Load model
     $this->load->model('Menu_model');
 
@@ -257,6 +303,15 @@ public function search_cards() {
     redirect('menu/detail');
 }
 	public function add() {
+    if (!$this->_require_staff_or_reseller_login()) {
+        return;
+    }
+
+    if ($this->input->method(TRUE) !== 'POST') {
+        show_error('Metode permintaan tidak diizinkan.', 405);
+        return;
+    }
+
     // Load model
     $this->load->model('Menu_model');
 
@@ -402,6 +457,14 @@ public function getDataByCategory($category) {
 
 
 	public function create(){
+        if (!$this->_require_staff_login()) {
+            return;
+        }
+
+        if ($this->input->method(TRUE) !== 'POST') {
+            show_error('Metode permintaan tidak diizinkan.', 405);
+            return;
+        }
 	    
 	$sql = "SELECT MAX(MID(invoice,10,4)) AS invoice_no
                 FROM item_product
@@ -769,6 +832,14 @@ public function createpembayaran2() {
 }
 
     public function createmitra() {
+        if (!$this->_require_staff_login()) {
+            return;
+        }
+
+        if ($this->input->method(TRUE) !== 'POST') {
+            show_error('Metode permintaan tidak diizinkan.', 405);
+            return;
+        }
         
         $this->load->model('admin_model');
         $nama_customer = $this->input->post('nama_customer',TRUE);
@@ -912,9 +983,10 @@ public function createpembayaran2() {
 
 
 	public function detail_pembayaran($id) {
+        if (!$this->_require_staff_login()) {
+            return;
+        }
 
-        
-       
         $data = array(
 
             'user' => $this->db->get_where('user', ['username' => $this->session->userdata('username')])->row_array(),
@@ -997,11 +1069,15 @@ public function createpembayaran2() {
     public function createinvestasi() {
 
         if ($this->session->userdata('no_customer') == null) {
-
             $this->session->set_flashdata('message', '<div class="alert alert-danger" role="alert"> Please Login</div>');
-			redirect('auth');
+            redirect('auth');
+            return;
+        }
 
-        } 
+        if ($this->input->method(TRUE) !== 'POST') {
+            show_error('Metode permintaan tidak diizinkan.', 405);
+            return;
+        }
 
         $config['upload_path']          = './assets/img/buktitransfer/';
         $config['allowed_types']        = 'gif|jpg|jpeg|png|PNG';
@@ -1144,6 +1220,10 @@ public function createpembayaran2() {
 
 
 	 public function detail_contract($id) {
+        if (!$this->_require_staff_login()) {
+            return;
+        }
+
         $this->load->model('Contract_model');
     
         $data['contract'] = $this->Contract_model->get_contract_by_id($id);
@@ -1512,7 +1592,14 @@ public function createpembayaran2() {
     }
     
     public function tambah_tamu(){
+        if (!$this->_require_nusafarm_login()) {
+            return;
+        }
 
+        if ($this->input->method(TRUE) !== 'POST') {
+            show_error('Metode permintaan tidak diizinkan.', 405);
+            return;
+        }
 
         $result_code = $this->input->post('id_tamu');
 
@@ -1575,7 +1662,10 @@ public function createpembayaran2() {
     }
 
      public function scanqr_tamu(){
-      
+       if (!$this->_require_nusafarm_login()) {
+           return;
+       }
+
        $data['nusafarm'] = $this->db->get_where('auth_nusafarm', ['no_pegawai' => $this->session->userdata('no_pegawai')])->row_array();
         
        $data['title'] = 'Scan QR code Tamu';
@@ -1587,6 +1677,14 @@ public function createpembayaran2() {
    }
 
    public function createtamu(){
+    if (!$this->_require_nusafarm_login()) {
+        return;
+    }
+
+    if ($this->input->method(TRUE) !== 'POST') {
+        show_error('Metode permintaan tidak diizinkan.', 405);
+        return;
+    }
 
     date_default_timezone_set('Asia/Jakarta');
 
@@ -1601,7 +1699,6 @@ public function createpembayaran2() {
 
         if ( ! $this->upload->do_upload('foto_fs')) {
             echo $this->upload->display_errors();
-            print_r($_FILES); // Untuk melihat input yang masuk
             return;
         }
         else {
@@ -1641,6 +1738,14 @@ public function createpembayaran2() {
     }
 
     public function updateformsurvey(){
+        if (!$this->_require_staff_login()) {
+            return;
+        }
+
+        if ($this->input->method(TRUE) !== 'POST') {
+            show_error('Metode permintaan tidak diizinkan.', 405);
+            return;
+        }
         
         $config['upload_path']   = './assets/img/profile/';
         $config['allowed_types'] = 'gif|jpg|jpeg|png|PNG';
@@ -1666,7 +1771,6 @@ public function createpembayaran2() {
                 $data['fotobeli_fs'] = $img;
             } else {
                 echo $this->upload->display_errors();
-                print_r($_FILES);
                 return;
             }
         }
@@ -1680,6 +1784,15 @@ public function createpembayaran2() {
     
     //create contract function
     public function create_contract() {
+        if (!$this->_require_staff_login()) {
+            return;
+        }
+
+        if ($this->input->method(TRUE) !== 'POST') {
+            show_error('Metode permintaan tidak diizinkan.', 405);
+            return;
+        }
+
         $type_document  = $this->input->post('type_document', TRUE);
         $hari           = $this->input->post('hari', TRUE);
         $tanggal        = $this->input->post('tanggal', TRUE);

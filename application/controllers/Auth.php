@@ -10,6 +10,48 @@ class Auth extends CI_Controller
 		$this->load->library('form_validation');
 	}
 
+	private function _set_authenticated_session($data)
+	{
+		$this->session->sess_regenerate(TRUE);
+		$this->session->set_userdata($data);
+	}
+
+	private function _verify_user_password($username, $provided_password, $stored_password)
+	{
+		$stored_password = (string) $stored_password;
+		$provided_password = (string) $provided_password;
+
+		if (password_verify($provided_password, $stored_password)) {
+			return TRUE;
+		}
+
+		$hash_info = password_get_info($stored_password);
+		if (!empty($hash_info['algo']) || $stored_password === '' || $provided_password === '' || !hash_equals($stored_password, $provided_password)) {
+			return FALSE;
+		}
+
+		$new_hash = password_hash($provided_password, PASSWORD_DEFAULT);
+		if ($new_hash === FALSE) {
+			return FALSE;
+		}
+
+		$this->db->where('username', $username);
+		$this->db->where('password', $stored_password);
+		$updated = $this->db->update('user', array('password' => $new_hash));
+
+		if (!$updated) {
+			log_message('error', 'Failed to upgrade a legacy user password hash.');
+			return FALSE;
+		}
+
+		if ($this->db->affected_rows() === 1) {
+			return TRUE;
+		}
+
+		$current_user = $this->db->get_where('user', array('username' => $username))->row_array();
+		return isset($current_user['password']) && password_verify($provided_password, $current_user['password']);
+	}
+
 	public function index()
 	{
 		
@@ -53,7 +95,7 @@ class Auth extends CI_Controller
                         'name' => $user['name'],
                         'logged_in' => true
                     ];
-                    $this->session->set_userdata($session_data);
+                    $this->_set_authenticated_session($session_data);
         
                     if ($this->session->userdata('logged_in')) {
                         redirect('menu/app');
@@ -71,13 +113,13 @@ class Auth extends CI_Controller
         $user = $this->db->get_where('user', ['username' => $username])->row_array();
     
         if ($user) {
-            if (password_verify($password, $user['password']) || $password == $user['password']) {
+            if ($this->_verify_user_password($username, $password, $user['password'])) {
                 
                 $data_session = [
                     'username' => $user['username'],
                     'pengiriman_logged_in' => TRUE
                 ];
-                $this->session->set_userdata($data_session);
+                $this->_set_authenticated_session($data_session);
                 
                 redirect('sistem-pengiriman/index');
     
@@ -341,7 +383,7 @@ class Auth extends CI_Controller
 					'id_customer' => $user['id_customer']
 				];
 
-				$this->session->set_userdata($data);
+				$this->_set_authenticated_session($data);
 				redirect('customer');
 
 
@@ -382,7 +424,7 @@ class Auth extends CI_Controller
 
 					];
 
-					$this->session->set_userdata($data);
+					$this->_set_authenticated_session($data);
 					redirect('agen/index');
 
 
@@ -421,7 +463,7 @@ class Auth extends CI_Controller
 
 				];
 
-				$this->session->set_userdata($data);
+				$this->_set_authenticated_session($data);
 				redirect('bisnis');
 
 
@@ -455,7 +497,7 @@ class Auth extends CI_Controller
 					'username' => $user['username']
 				];
 
-				$this->session->set_userdata($data);
+				$this->_set_authenticated_session($data);
 				redirect('admin');
 
 
@@ -500,7 +542,7 @@ class Auth extends CI_Controller
 
 					];
 
-					$this->session->set_userdata($data);
+					$this->_set_authenticated_session($data);
 					redirect('reseller');
 
 
@@ -556,7 +598,7 @@ class Auth extends CI_Controller
 
 					];
 
-					$this->session->set_userdata($data);
+					$this->_set_authenticated_session($data);
 					redirect('suplier');
 
 
@@ -600,7 +642,7 @@ class Auth extends CI_Controller
 
 					];
 
-					$this->session->set_userdata($data);
+					$this->_set_authenticated_session($data);
 					redirect('nusafarm');
 
 
@@ -645,7 +687,7 @@ class Auth extends CI_Controller
 
 					];
 
-					$this->session->set_userdata($data);
+					$this->_set_authenticated_session($data);
 					redirect('mbisnis');
 
 
@@ -689,7 +731,7 @@ class Auth extends CI_Controller
 
 					];
 
-					$this->session->set_userdata($data);
+					$this->_set_authenticated_session($data);
 					redirect('mapkandang');
 
 
@@ -733,7 +775,7 @@ class Auth extends CI_Controller
 
 					];
 
-					$this->session->set_userdata($data);
+					$this->_set_authenticated_session($data);
 					redirect('driver');
 
 
@@ -1031,9 +1073,9 @@ class Auth extends CI_Controller
 		$config = [
 
 			'protocol' => 'smtp',
-			'smtp_host' => 'ssl://app.nusaqu.id',
-			'smtp_user' => 'admin@app.nusaqu.id',
-			'smtp_pass' => '12Rahasia@',
+			'smtp_host' => $this->config->item('smtp_auth_host'),
+			'smtp_user' => $this->config->item('smtp_auth_user'),
+			'smtp_pass' => $this->config->item('smtp_auth_pass'),
 			'smtp_port' => 465,
 			'mailtype' => 'html',
 			'charset' => 'utf-8',
@@ -1264,9 +1306,9 @@ class Auth extends CI_Controller
 		$config = [
 
 			'protocol' => 'smtp',
-			'smtp_host' => 'ssl://smtp.googlemail.com',
-			'smtp_user' => 'nusasentosafarmcom@gmail.com',
-			'smtp_pass' => 'felwpnbetvyifxfz',
+			'smtp_host' => $this->config->item('smtp_admin_host'),
+			'smtp_user' => $this->config->item('smtp_admin_user'),
+			'smtp_pass' => $this->config->item('smtp_admin_pass'),
 			'smtp_port' => 465,
 			'mailtype' => 'html',
 			'charset' => 'utf-8',

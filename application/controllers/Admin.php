@@ -1007,15 +1007,18 @@ class Admin extends CI_Controller
     public function mitra(){
 
         $this->load->library('encryption');
+        $user = $this->db->get_where('user', ['username' => $this->session->userdata('username')])->row_array();
+
+        $this->db->select('id_customer, kode_mitra, nama_customer, no_customer, email_customer');
+        $this->db->select('CASE WHEN password IS NULL THEN 0 ELSE 1 END AS has_account', FALSE);
+        $mitra = $this->db->get('customer')->result();
 
         $data = array(
-            
-            'user' => $this->db->get_where('user', ['username' => $this->session->userdata('username')])->row_array(),
+            'user' => $user,
             'title' => 'Mitra',
-            'mitra' => $this->admin_model->get_mitra()->result(),
+            'mitra' => $mitra,
             'password' => $this->admin_model->password_mitra(),
             'kode_mitra' => $this->admin_model->kode_mitra(),
-
         );
 
         $this->load->view('templates/admin_header', $data);
@@ -1024,6 +1027,66 @@ class Admin extends CI_Controller
 
     }
     
+    private function _respond_mitra_json($payload, $statusCode = 200)
+    {
+        set_status_header($statusCode);
+        $this->output->set_content_type('application/json');
+        $this->output->set_header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        $this->output->set_header('Pragma: no-cache');
+        $this->output->set_output(json_encode($payload));
+    }
+
+    public function get_customer_initial_password()
+    {
+        if ($this->input->method(TRUE) !== 'POST') {
+            $this->_respond_mitra_json(array(
+                'status' => 'error',
+                'message' => 'Metode permintaan tidak diizinkan.'
+            ), 405);
+            return;
+        }
+
+        $customerId = $this->input->post('id_customer', TRUE);
+        if (!is_scalar($customerId) || !ctype_digit((string) $customerId) || (int) $customerId < 1) {
+            $this->_respond_mitra_json(array(
+                'status' => 'error',
+                'message' => 'Data akun tidak valid.'
+            ), 400);
+            return;
+        }
+
+        $customer = $this->db
+            ->select('plain_password')
+            ->where('id_customer', (int) $customerId)
+            ->where('password IS NOT NULL', NULL, FALSE)
+            ->limit(1)
+            ->get('customer')
+            ->row_array();
+
+        if (!$customer || empty($customer['plain_password'])) {
+            $this->_respond_mitra_json(array(
+                'status' => 'error',
+                'message' => 'Kata sandi awal tidak tersedia untuk akun ini.'
+            ), 404);
+            return;
+        }
+
+        $password = $this->encryption->decrypt($customer['plain_password']);
+        if (!is_string($password) || $password === '') {
+            log_message('error', 'Unable to decrypt an initial customer password.');
+            $this->_respond_mitra_json(array(
+                'status' => 'error',
+                'message' => 'Kata sandi awal tidak dapat dibuka.'
+            ), 500);
+            return;
+        }
+
+        $this->_respond_mitra_json(array(
+            'status' => 'success',
+            'password' => $password
+        ));
+    }
+
     public function get_editcustomer() {
         $id = $this->input->post('id');
         $data = $this->admin_model->get_customer_by_id($id);
@@ -1189,9 +1252,9 @@ public function update_soppanduan($id) {
 		$config = [
 
 			'protocol' => 'smtp',
-			'smtp_host' => 'ssl://smtp.googlemail.com',
-			'smtp_user' => 'nusasentosafarmcom@gmail.com',
-			'smtp_pass' => 'felwpnbetvyifxfz',
+			'smtp_host' => $this->config->item('smtp_admin_host'),
+			'smtp_user' => $this->config->item('smtp_admin_user'),
+			'smtp_pass' => $this->config->item('smtp_admin_pass'),
 			'smtp_port' => 465,
 			'mailtype' => 'html',
 			'charset' => 'utf-8',
@@ -2472,9 +2535,9 @@ public function update_soppanduan($id) {
 		$config = [
 
 			'protocol' => 'smtp',
-			'smtp_host' => 'ssl://smtp.googlemail.com',
-			'smtp_user' => 'nusasentosafarmcom@gmail.com',
-			'smtp_pass' => 'felwpnbetvyifxfz',
+			'smtp_host' => $this->config->item('smtp_admin_host'),
+			'smtp_user' => $this->config->item('smtp_admin_user'),
+			'smtp_pass' => $this->config->item('smtp_admin_pass'),
 			'smtp_port' => 465,
 			'mailtype' => 'html',
 			'charset' => 'utf-8',
@@ -4453,29 +4516,22 @@ public function surat_jalan($id) {
         
         public function generate_akun($id){
 
-            $this->load->library('encryption');
-
-            $sql = "SELECT MAX(CAST(SUBSTRING(password, 3) AS UNSIGNED)) AS max_kode
-                    FROM customer
-                    WHERE password LIKE 'PW%'";
-
-            $query = $this->db->query($sql);
-
-            if ($query->num_rows() > 0 && $query->row()->max_kode != null) {
-
-                $n = ((int)$query->row()->max_kode) + 1;
-
-            } else {
-
-                $n = 1;
-
+            if ($this->input->method(TRUE) !== 'POST') {
+                show_error('Metode permintaan tidak diizinkan.', 405);
+                return;
             }
 
-            // Format nomor dengan leading zero
-            $no = sprintf("%'.05d", $n);
+            $this->load->library('encryption');
 
-            // Hasil password seperti PW00001
-            $raw_password = "PW" . $no;
+            // Password awal harus acak; kolom password menyimpan hash satu arah.
+            try {
+                $raw_password = 'PW' . strtoupper(bin2hex(random_bytes(10)));
+            } catch (Exception $e) {
+                log_message('error', 'Secure initial password generation failed.');
+                $this->session->set_flashdata('message', 'Password awal gagal dibuat. Silakan coba kembali.');
+                redirect('admin/mitra');
+                return;
+            }
 
 
              // Encrypt untuk kolom 'plain_password'
@@ -4484,8 +4540,12 @@ public function surat_jalan($id) {
 
             // Hash untuk kolom 'password'
             $hashed_password = password_hash($raw_password, PASSWORD_DEFAULT);
-
-           
+            if ($hashed_password === FALSE || $encrypted_password === FALSE) {
+                log_message('error', 'Failed to prepare the generated customer password.');
+                $this->session->set_flashdata('message', 'Password awal gagal disiapkan. Silakan coba kembali.');
+                redirect('admin/mitra');
+                return;
+            }
 
             $aktif = 1;
 
@@ -4499,13 +4559,15 @@ public function surat_jalan($id) {
 
             ];
 
-            $where = array(
+            $this->db->where('id_customer', $id);
+            $this->db->where('password IS NULL', NULL, FALSE);
+            $this->db->update('customer', $data);
 
-                'id_customer' => $id
-            );
-
-            $this->db->where($where);
-            $this->db->update('customer',$data);
+            if ($this->db->affected_rows() !== 1) {
+                $this->session->set_flashdata('message', 'Akun tidak ditemukan atau password sudah pernah dibuat.');
+                redirect('admin/mitra');
+                return;
+            }
 
             redirect('admin/mitra');  
 

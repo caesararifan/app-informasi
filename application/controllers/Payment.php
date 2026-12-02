@@ -149,18 +149,24 @@ class Payment extends CI_Controller
     public function callback()
     {
         $data = json_decode(file_get_contents('php://input'), true);
-        log_message('error', 'Faspay Callback Data: ' . print_r($data, true));
-        if (empty($data)) {
+        if (!is_array($data) || empty($data)) {
             http_response_code(400);
             echo json_encode(['status' => 'error', 'message' => 'No data received']);
             exit;
         }
 
         // Ambil parameter penting
-        $bill_no = isset($data['bill_no']) ? $data['bill_no'] : null;
-        $signature = isset($data['signature']) ? $data['signature'] : null;
-        $payment_status_code = isset($data['payment_status_code']) ? $data['payment_status_code'] : null;
-        $payment_status_desc = isset($data['payment_status_desc']) ? $data['payment_status_desc'] : null;
+        $bill_no = isset($data['bill_no']) && is_scalar($data['bill_no']) ? (string) $data['bill_no'] : '';
+        $signature = isset($data['signature']) && is_string($data['signature']) ? $data['signature'] : '';
+        $payment_status_code = isset($data['payment_status_code']) && is_scalar($data['payment_status_code']) ? (string) $data['payment_status_code'] : '';
+        $payment_status_desc = isset($data['payment_status_desc']) && is_scalar($data['payment_status_desc']) ? (string) $data['payment_status_desc'] : '';
+
+        if ($bill_no === '' || $payment_status_code === '' || $signature === '') {
+            http_response_code(400);
+            header('Content-Type: application/json');
+            echo json_encode(array('status' => 'error', 'message' => 'Required payment fields are missing.'));
+            exit;
+        }
 
         // generate signature untuk validasi
         $this->config->load('faspay');
@@ -169,7 +175,7 @@ class Payment extends CI_Controller
         $signature_valid = $this->generateSignature($user_id, $password, $bill_no, $payment_status_code);
 
         // validasi callback
-        if (!$signature || $signature !== $signature_valid) {
+        if (!is_string($signature_valid) || !is_string($signature) || !hash_equals($signature_valid, $signature)) {
             http_response_code(401);
             header('Content-Type: application/json');
             echo json_encode([
@@ -219,7 +225,7 @@ class Payment extends CI_Controller
         $signature_valid = $this->generateSignature($user_id, $password, $data['bill_no'], $status);
 
         // validasi callback
-        if (!$signature || $signature !== $signature_valid) {
+        if (!is_string($signature_valid) || !is_string($signature) || !hash_equals($signature_valid, $signature)) {
             http_response_code(401);
             header('Content-Type: application/json');
             echo json_encode([

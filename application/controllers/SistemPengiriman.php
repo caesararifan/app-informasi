@@ -6,6 +6,22 @@ class SistemPengiriman extends CI_Controller {
     public function __construct() {
         parent::__construct();
         $this->load->model('SistemPengiriman_model');
+
+        $public_methods = array('landing', 'pantau', 'pantau_detail', 'lihat_foto');
+        $current_method = $this->router->fetch_method();
+
+        if (!in_array($current_method, $public_methods, TRUE) && !$this->session->userdata('pengiriman_logged_in')) {
+            if ($this->input->is_ajax_request()) {
+                $this->output
+                    ->set_status_header(401)
+                    ->set_content_type('application/json')
+                    ->set_output(json_encode(array('status' => 'unauthorized', 'message' => 'Silakan login terlebih dahulu.')));
+                exit;
+            }
+
+            $this->session->set_flashdata('error', 'Silakan login terlebih dahulu!');
+            redirect('sistem-pengiriman/landing');
+        }
     }
     
     public function landing() {
@@ -1088,9 +1104,6 @@ class SistemPengiriman extends CI_Controller {
         $api_key = $this->config->item('watzap_api_key');
         $number_key = $this->config->item('watzap_number_key');
         
-        $debug_msg = date('Y-m-d H:i:s') . " | [SEND] Target: $no_hp | Kat: $kategori | Pesan: " . substr(str_replace("\n", " ", $pesan), 0, 100) . "..." . PHP_EOL;
-        file_put_contents(FCPATH . 'watzap_debug_log.txt', $debug_msg, FILE_APPEND);
-        
         if(empty($no_hp)) return false;
     
         $no_hp = preg_replace('/[^0-9]/', '', $no_hp);
@@ -1110,13 +1123,14 @@ class SistemPengiriman extends CI_Controller {
         curl_setopt($curl, CURLOPT_CUSTOMREQUEST, "POST");
         curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, TRUE);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
+        curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 10);
+        curl_setopt($curl, CURLOPT_TIMEOUT, 30);
         curl_setopt($curl, CURLOPT_HTTPHEADER, ['Content-Type: application/json', 'Content-Length: ' . strlen($data)]);
         
         $response = curl_exec($curl);
         
-        // Simpan Respon API ke log agar kita tahu apakah benar-benar sukses di sisi Watzap
-        file_put_contents(FCPATH . 'watzap_debug_log.txt', date('Y-m-d H:i:s') . " | [RESPONSE] " . $response . PHP_EOL, FILE_APPEND);
-    
         if(!curl_errno($curl)){
             $res_json = json_decode($response, true);
             $msg_id = (isset($res_json['message_id'])) ? $res_json['message_id'] : 'WTZ_' . time();
@@ -1194,7 +1208,10 @@ class SistemPengiriman extends CI_Controller {
         curl_setopt($curl, CURLOPT_CUSTOMREQUEST, "POST");
         curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, TRUE);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
+        curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 10);
+        curl_setopt($curl, CURLOPT_TIMEOUT, 30);
         curl_setopt($curl, CURLOPT_HTTPHEADER, [
             'Content-Type: application/json',
             'Content-Length: ' . strlen($data)

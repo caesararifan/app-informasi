@@ -1,6 +1,26 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
 
+$private_secrets = array();
+$private_secrets_path = APPPATH . 'config/secrets.php';
+if (is_file($private_secrets_path)) {
+    $loaded_private_secrets = require $private_secrets_path;
+    if (is_array($loaded_private_secrets)) {
+        $private_secrets = $loaded_private_secrets;
+    }
+}
+
+foreach (array('default', 'admin', 'auth', 'bisnis') as $smtp_account) {
+    foreach (array('host', 'user', 'pass') as $smtp_field) {
+        $smtp_key = 'smtp_' . $smtp_account . '_' . $smtp_field;
+        $smtp_env = 'NUSAQU_' . strtoupper($smtp_key);
+        $smtp_value = isset($private_secrets[$smtp_key]) && is_string($private_secrets[$smtp_key])
+            ? $private_secrets[$smtp_key]
+            : getenv($smtp_env);
+        $config[$smtp_key] = ($smtp_value === FALSE || $smtp_value === NULL) ? '' : $smtp_value;
+    }
+}
+
 /*
 |--------------------------------------------------------------------------
 | Base Site URL
@@ -225,7 +245,7 @@ $config['allow_get_array'] = TRUE;
 | your log files will fill up very fast.
 |
 */
-$config['log_threshold'] = 0;
+$config['log_threshold'] = 1;
 
 /*
 |--------------------------------------------------------------------------
@@ -326,7 +346,7 @@ $config['cache_query_string'] = FALSE;
 | https://codeigniter.com/userguide3/libraries/encryption.html
 |
 */
-$config['encryption_key'] = 'kuncirahasiaygpanjang1234567890abcd';
+$config['encryption_key'] = isset($private_secrets['encryption_key']) ? $private_secrets['encryption_key'] : (getenv('NUSAQU_ENCRYPTION_KEY') ?: '');
 
 /*
 |--------------------------------------------------------------------------
@@ -411,8 +431,11 @@ $config['sess_regenerate_destroy'] = FALSE;
 $config['cookie_prefix']    = '';
 $config['cookie_domain']    = '';
 $config['cookie_path']        = '/';
-$config['cookie_secure']    = FALSE;
-$config['cookie_httponly']     = FALSE;
+$config['cookie_secure'] = (
+    (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
+    || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)
+);
+$config['cookie_httponly']     = TRUE;
 $config['cookie_samesite']     = 'Lax';
 
 /*
@@ -457,12 +480,16 @@ $config['global_xss_filtering'] = FALSE;
 | 'csrf_regenerate' = Regenerate token on every submission
 | 'csrf_exclude_uris' = Array of URIs which ignore CSRF checks
 */
-$config['csrf_protection'] = FALSE;
+$config['csrf_protection'] = TRUE;
 $config['csrf_token_name'] = 'csrf_test_name';
 $config['csrf_cookie_name'] = 'csrf_cookie_name';
 $config['csrf_expire'] = 7200;
-$config['csrf_regenerate'] = TRUE;
-$config['csrf_exclude_uris'] = array('lognotifikasi/webhook_receiver');
+$config['csrf_regenerate'] = FALSE;
+$config['csrf_exclude_uris'] = array(
+    'lognotifikasi/webhook_receiver',
+    'trackerwalogs/webhook_receiver',
+    'payment/callback',
+);
 
 /*
 |--------------------------------------------------------------------------
@@ -530,6 +557,5 @@ $config['rewrite_short_tags'] = FALSE;
 | Array:		array('10.0.1.200', '192.168.5.0/24')
 */
 $config['proxy_ips'] = '';
-$config['watzap_api_key'] = 'OLWZX3WON6DJS5FP';
-$config['watzap_number_key'] = '8F6ADt6TB4OdqQeg';
-// $config['bitly_token'] = 'b00ceb6a47dd94c4dd7f71b4f8ed155494b87643';
+$config['watzap_api_key'] = isset($private_secrets['watzap_api_key']) ? $private_secrets['watzap_api_key'] : (getenv('WATZAP_API_KEY') ?: '');
+$config['watzap_number_key'] = isset($private_secrets['watzap_number_key']) ? $private_secrets['watzap_number_key'] : (getenv('WATZAP_NUMBER_KEY') ?: '');

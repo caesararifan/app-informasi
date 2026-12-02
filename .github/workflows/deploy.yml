@@ -15,20 +15,64 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
           set -e
           mkdir -p ~/.ssh
+          if [ -z "$SSH_KNOWN_HOSTS" ]; then
+            echo "Missing GitHub Actions secret: SSH_KNOWN_HOSTS"
+            exit 1
+          fi
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
 
-          ssh -4 -i ~/.ssh/deploy_key -p "$SSH_PORT" -o StrictHostKeyChecking=no \
+          ssh -4 -i ~/.ssh/deploy_key -p "$SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             "$SSH_USER@$SSH_HOST" 'bash -s' << 'ENDSSH'
             set -e
+
+            SECRETS_FILE="/home/u8917383/public_html/app.nusaqu.id/application/config/secrets.php"
+            if [ ! -f "$SECRETS_FILE" ]; then
+              echo "Deployment blocked: production secrets.php is missing."
+              exit 1
+            fi
+
+            if ! command -v php >/dev/null 2>&1; then
+              echo "Deployment blocked: PHP CLI is unavailable to validate production secrets."
+              exit 1
+            fi
+
+            php -r '
+              $secrets = require $argv[1];
+              if (!is_array($secrets)) {
+                fwrite(STDERR, "Invalid production secrets configuration." . PHP_EOL);
+                exit(1);
+              }
+              $required = array(
+                "encryption_key", "watzap_api_key", "watzap_number_key",
+                "faspay_user_id", "faspay_password", "faspay_merchant_id",
+                "faspay_merchant_name", "faspay_url",
+                "smtp_default_host", "smtp_default_user", "smtp_default_pass",
+                "smtp_admin_host", "smtp_admin_user", "smtp_admin_pass",
+                "smtp_auth_host", "smtp_auth_user", "smtp_auth_pass",
+                "smtp_bisnis_host", "smtp_bisnis_user", "smtp_bisnis_pass"
+              );
+              $missing = array();
+              foreach ($required as $key) {
+                if (!isset($secrets[$key]) || !is_string($secrets[$key]) || trim($secrets[$key]) === "") {
+                  $missing[] = $key;
+                }
+              }
+              if ($missing) {
+                fwrite(STDERR, "Missing production secret keys: " . implode(", ", $missing) . PHP_EOL);
+                exit(1);
+              }
+              echo "Production secrets validation passed." . PHP_EOL;
+            ' "$SECRETS_FILE"
 
             cd /home/u8917383/repositories/app-informasi
             git fetch origin main
             git reset --hard origin/main
-
             rsync -a --delete \
               --exclude='.env' \
               --exclude='.env.*' \
@@ -41,6 +85,7 @@ jobs:
               --exclude='cgi-bin/' \
               --exclude='vendor/' \
               --exclude='application/config/database.php' \
+              --exclude='application/config/secrets.php' \
               --exclude='application/logs/' \
               --exclude='application/cache/' \
               --exclude='application.zip' \
@@ -58,4 +103,6 @@ jobs:
               --exclude='error_log' \
               --exclude='wp.php' \
               /home/u8917383/repositories/app-informasi/ /home/u8917383/public_html/app.nusaqu.id/
+
+            rm -f /home/u8917383/public_html/app.nusaqu.id/watzap_debug_log.txt
           ENDSSH
