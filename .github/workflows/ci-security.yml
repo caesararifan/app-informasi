@@ -78,7 +78,7 @@ jobs:
 
             puts "Hostinger deployment safety checks passed."
             File.write(ENV.fetch("DEPLOY_RUN_FILE"), script)
-            heredoc_start = script.index("<< 'ENDSSH'")
+            heredoc_start = script.index("ENDSSH")
             abort "Remote deployment heredoc is missing." unless heredoc_start
             line_end = script.index("\n", heredoc_start)
             abort "Remote deployment heredoc opening line is incomplete." unless line_end
