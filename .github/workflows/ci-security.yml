@@ -18,8 +18,12 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate PHP and Composer
+    name: Validate PHP ${{ matrix.php-version }} and Composer
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.1', '8.3']
 
     steps:
       - name: Checkout repository
@@ -28,7 +32,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: ${{ matrix.php-version }}
           tools: composer:v2
           coverage: none
 

@@ -89,7 +89,7 @@ class Auth extends CI_Controller
         $user = $this->Menu_model->get_user_by_username($username);
     
             if ($user) {
-                if (password_verify($password, $user['password'])) {
+                if ($this->_verify_user_password($username, $password, $user['password'])) {
                     $session_data = [
                         'username' => $user['username'],
                         'name' => $user['name'],
@@ -491,7 +491,7 @@ class Auth extends CI_Controller
 		
 		if ($user) {
 			
-			if (password_verify($password, $user['password'])) {
+			if ($this->_verify_user_password($username, $password, $user['password'])) {
 				
 				$data = [
 					'username' => $user['username']

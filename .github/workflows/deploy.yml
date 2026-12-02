@@ -65,6 +65,12 @@ jobs:
               exit 1
             fi
 
+            DATABASE_FILE="/home/u8917383/public_html/app.nusaqu.id/application/config/database.php"
+            if [ ! -f "$DATABASE_FILE" ]; then
+              echo "Deployment blocked: production database.php is missing."
+              exit 1
+            fi
+
             if ! command -v php >/dev/null 2>&1; then
               echo "Deployment blocked: PHP CLI is unavailable to validate production secrets."
               exit 1
@@ -101,6 +107,32 @@ jobs:
             cd /home/u8917383/repositories/app-informasi
             git fetch origin main
             git reset --hard origin/main
+            DOCROOT="/home/u8917383/public_html/app.nusaqu.id"
+            BACKUP_ROOT="/home/u8917383/backups/app-informasi"
+            BACKUP_STAMP="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+            BACKUP_FILE="$BACKUP_ROOT/app.nusaqu.id-$BACKUP_STAMP.tar.gz"
+            BACKUP_TMP="$BACKUP_FILE.tmp"
+
+            mkdir -p "$BACKUP_ROOT"
+            SOURCE_SIZE_KB="$(du -sk "$DOCROOT" | awk 'NR == 1 {print $1}')"
+            AVAILABLE_KB="$(df -Pk "$BACKUP_ROOT" | awk 'END {print $4}')"
+            REQUIRED_KB="$((SOURCE_SIZE_KB + SOURCE_SIZE_KB / 5 + 102400))"
+
+            if [ -z "$SOURCE_SIZE_KB" ] || [ -z "$AVAILABLE_KB" ] || [ "$AVAILABLE_KB" -lt "$REQUIRED_KB" ]; then
+              echo "Deployment blocked: insufficient disk space for a verified production backup."
+              exit 1
+            fi
+
+            if [ -e "$BACKUP_FILE" ] || [ -e "$BACKUP_TMP" ]; then
+              echo "Deployment blocked: backup filename already exists."
+              exit 1
+            fi
+
+            tar -czf "$BACKUP_TMP" -C "$(dirname "$DOCROOT")" "$(basename "$DOCROOT")"
+            tar -tzf "$BACKUP_TMP" >/dev/null
+            mv "$BACKUP_TMP" "$BACKUP_FILE"
+            echo "Verified production files backup created: $BACKUP_FILE"
+
             rsync -a \
               --exclude='.env' \
               --exclude='.env.*' \
@@ -131,6 +163,4 @@ jobs:
               --exclude='error_log' \
               --exclude='wp.php' \
               /home/u8917383/repositories/app-informasi/ /home/u8917383/public_html/app.nusaqu.id/
-
-            rm -f /home/u8917383/public_html/app.nusaqu.id/watzap_debug_log.txt
           ENDSSH
