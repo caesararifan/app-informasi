@@ -52,6 +52,41 @@ jobs:
       - name: Validate Composer configuration
         run: composer validate --no-check-publish --no-interaction
 
+      - name: Validate Hostinger deployment safety
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          run_file="$(mktemp)"
+          remote_file="$(mktemp)"
+          trap 'rm -f "$run_file" "$remote_file"' EXIT
+
+          DEPLOY_RUN_FILE="$run_file" DEPLOY_REMOTE_RUN_FILE="$remote_file" ruby -r yaml -e '
+            workflow = YAML.load_file(".github/workflows/deploy.yml")
+            trigger = workflow["on"] || workflow[true]
+            script = workflow.fetch("jobs").fetch("deploy").fetch("steps").fetch(0).fetch("run")
+
+            abort "Deployment must only auto-run on main." unless trigger.dig("push", "branches") == ["main"]
+            abort "Deployment must support manual dispatch." unless trigger.key?("workflow_dispatch")
+            abort "rsync --delete is forbidden." if script.include?("--delete")
+            abort "Production database config must be preserved." unless script.include?("--exclude=\047application/config/database.php\047")
+            abort "Production secrets config must be preserved." unless script.include?("--exclude=\047application/config/secrets.php\047")
+            abort "Database backup must be verified before rsync." unless script.index("gzip -t") && script.index("gzip -t") < script.index("rsync -a")
+            abort "Production file backup must be verified before rsync." unless script.index("tar -tzf") && script.index("tar -tzf") < script.index("rsync -a")
+            abort "Encryption key pin is required." unless script.include?("ENCRYPTION_KEY_MARKER")
+            abort "MySQL/MariaDB backup is required." unless script.include?("mysqldump") && script.include?("mariadb-dump")
+
+            puts "Hostinger deployment safety checks passed."
+            File.write(ENV.fetch("DEPLOY_RUN_FILE"), script)
+            heredoc_marker = "<< 'ENDSSH'\n"
+            abort "Remote deployment heredoc is missing." unless script.include?(heredoc_marker)
+            remote_script = script.split(heredoc_marker, 2).last.split("\nENDSSH", 2).first
+            File.write(ENV.fetch("DEPLOY_REMOTE_RUN_FILE"), remote_script)
+          '
+          bash -n "$run_file"
+          bash -n "$remote_file"
+          echo "Hostinger runner and remote Bash syntax passed."
+
       - name: Ensure private configuration is not tracked
         shell: bash
         run: |

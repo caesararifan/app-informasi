@@ -57,7 +57,8 @@ jobs:
 
           ssh -4 -i ~/.ssh/deploy_key -p "$SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             "$SSH_USER@$SSH_HOST" 'bash -s' << 'ENDSSH'
-            set -e
+            set -euo pipefail
+            umask 077
 
             SECRETS_FILE="/home/u8917383/public_html/app.nusaqu.id/application/config/secrets.php"
             if [ ! -f "$SECRETS_FILE" ]; then
@@ -117,7 +118,16 @@ jobs:
             if [ -f "$ENCRYPTION_KEY_MARKER" ]; then
               EXPECTED_ENCRYPTION_KEY_HASH="$(cat "$ENCRYPTION_KEY_MARKER")"
             else
-              LEGACY_ENCRYPTION_KEY="$(php -r 'define("BASEPATH", getcwd() . "/system/"); define("APPPATH", getcwd() . "/application/"); include "application/config/config.php"; echo isset($config["encryption_key"]) ? $config["encryption_key"] : "";')"
+              LEGACY_CONFIG_COMMIT="aa1752d7f0a47c61f8ac96387d3b6b2fbe6a6e38"
+              LEGACY_CONFIG_TMP="$(mktemp)"
+              if ! git show "$LEGACY_CONFIG_COMMIT:application/config/config.php" > "$LEGACY_CONFIG_TMP"; then
+                rm -f "$LEGACY_CONFIG_TMP"
+                echo "Deployment blocked: legacy application config is unavailable."
+                exit 1
+              fi
+
+              LEGACY_ENCRYPTION_KEY="$(php -r 'define("BASEPATH", getcwd() . "/system/"); define("APPPATH", getcwd() . "/application/"); include $argv[1]; echo isset($config["encryption_key"]) ? $config["encryption_key"] : "";' "$LEGACY_CONFIG_TMP")"
+              rm -f "$LEGACY_CONFIG_TMP"
               if [ -z "$LEGACY_ENCRYPTION_KEY" ]; then
                 echo "Deployment blocked: legacy application encryption key could not be read."
                 exit 1
@@ -138,34 +148,122 @@ jobs:
               mv "$MARKER_TMP" "$ENCRYPTION_KEY_MARKER"
             fi
 
-            git fetch origin main
-            git reset --hard origin/main
-            DOCROOT="/home/u8917383/public_html/app.nusaqu.id"
             BACKUP_ROOT="/home/u8917383/backups/app-informasi"
+            DOCROOT="/home/u8917383/public_html/app.nusaqu.id"
             BACKUP_STAMP="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+            DB_CNF_TMP="$BACKUP_ROOT/mysql-$BACKUP_STAMP.cnf"
+            DB_DUMP_TMP="$BACKUP_ROOT/database-$BACKUP_STAMP.sql.gz.tmp"
+            DB_DUMP_FILE="$BACKUP_ROOT/database-$BACKUP_STAMP.sql.gz"
             BACKUP_FILE="$BACKUP_ROOT/app.nusaqu.id-$BACKUP_STAMP.tar.gz"
             BACKUP_TMP="$BACKUP_FILE.tmp"
 
             mkdir -p "$BACKUP_ROOT"
-            SOURCE_SIZE_KB="$(du -sk "$DOCROOT" | awk 'NR == 1 {print $1}')"
-            AVAILABLE_KB="$(df -Pk "$BACKUP_ROOT" | awk 'END {print $4}')"
-            REQUIRED_KB="$((SOURCE_SIZE_KB + SOURCE_SIZE_KB / 5 + 102400))"
+            chmod 700 "$BACKUP_ROOT"
+            cleanup_backup_temporary_files() {
+              rm -f "$DB_CNF_TMP" "$DB_DUMP_TMP" "$BACKUP_TMP"
+            }
+            trap cleanup_backup_temporary_files EXIT
 
-            if [ -z "$SOURCE_SIZE_KB" ] || [ -z "$AVAILABLE_KB" ] || [ "$AVAILABLE_KB" -lt "$REQUIRED_KB" ]; then
-              echo "Deployment blocked: insufficient disk space for a verified production backup."
-              exit 1
-            fi
-
-            if [ -e "$BACKUP_FILE" ] || [ -e "$BACKUP_TMP" ]; then
+            if [ -e "$DB_CNF_TMP" ] || [ -e "$DB_DUMP_TMP" ] || [ -e "$DB_DUMP_FILE" ] || [ -e "$BACKUP_FILE" ] || [ -e "$BACKUP_TMP" ]; then
               echo "Deployment blocked: backup filename already exists."
               exit 1
             fi
+
+            if ! command -v mysql >/dev/null 2>&1; then
+              echo "Deployment blocked: MySQL client is required for a database backup."
+              exit 1
+            fi
+            if command -v mysqldump >/dev/null 2>&1; then
+              DB_DUMP_COMMAND="mysqldump"
+            elif command -v mariadb-dump >/dev/null 2>&1; then
+              DB_DUMP_COMMAND="mariadb-dump"
+            else
+              echo "Deployment blocked: mysqldump or mariadb-dump is unavailable."
+              exit 1
+            fi
+
+            DB_NAME="$(php -r '
+              $db = array();
+              require $argv[1];
+              $config = isset($db["default"]) && is_array($db["default"]) ? $db["default"] : array();
+              if (!isset($config["dbdriver"]) || !in_array($config["dbdriver"], array("mysqli", "mysql"), true)) {
+                fwrite(STDERR, "Unsupported production database driver; MySQL backup was not attempted." . PHP_EOL);
+                exit(1);
+              }
+              foreach (array("hostname", "username", "password", "database") as $key) {
+                if (!isset($config[$key]) || !is_string($config[$key]) || $config[$key] === "") {
+                  fwrite(STDERR, "Production database configuration is incomplete." . PHP_EOL);
+                  exit(1);
+                }
+              }
+              $escape = function ($value) {
+                return "\"" . str_replace(array("\\", "\"", "\n", "\r"), array("\\\\", "\\\"", "\\n", "\\r"), (string) $value) . "\"";
+              };
+              $cnf = "[client]" . PHP_EOL;
+              $cnf .= "host=" . $escape($config["hostname"]) . PHP_EOL;
+              $cnf .= "user=" . $escape($config["username"]) . PHP_EOL;
+              $cnf .= "password=" . $escape($config["password"]) . PHP_EOL;
+              if (isset($config["port"]) && $config["port"] !== "") {
+                $cnf .= "port=" . (int) $config["port"] . PHP_EOL;
+              }
+              if (isset($config["socket"]) && $config["socket"] !== "") {
+                $cnf .= "socket=" . $escape($config["socket"]) . PHP_EOL;
+              }
+              if (file_put_contents($argv[2], $cnf, LOCK_EX) === false || !chmod($argv[2], 0600)) {
+                fwrite(STDERR, "Unable to create a protected temporary database credentials file." . PHP_EOL);
+                exit(1);
+              }
+              echo $config["database"];
+            ' "$DATABASE_FILE" "$DB_CNF_TMP")"
+            if [ -z "$DB_NAME" ]; then
+              rm -f "$DB_CNF_TMP"
+              echo "Deployment blocked: database name could not be read."
+              exit 1
+            fi
+            DB_SIZE_KB="$(mysql --defaults-extra-file="$DB_CNF_TMP" --batch --skip-column-names "$DB_NAME" -e "SELECT COALESCE(CEIL(SUM(data_length + index_length) / 1024), 0) FROM information_schema.tables WHERE table_schema = DATABASE();")"
+            SOURCE_SIZE_KB="$(du -sk "$DOCROOT" | awk 'NR == 1 {print $1}')"
+            AVAILABLE_KB="$(df -Pk "$BACKUP_ROOT" | awk 'END {print $4}')"
+            case "$DB_SIZE_KB" in
+              ''|*[!0-9]*) echo "Deployment blocked: database size could not be determined."; exit 1 ;;
+            esac
+            NONTRANSACTIONAL_TABLES="$(mysql --defaults-extra-file="$DB_CNF_TMP" --batch --skip-column-names "$DB_NAME" -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND COALESCE(engine, '') <> 'InnoDB';")"
+            case "$NONTRANSACTIONAL_TABLES" in
+              ''|*[!0-9]*) echo "Deployment blocked: database table engines could not be verified."; exit 1 ;;
+            esac
+            if [ "$NONTRANSACTIONAL_TABLES" -gt 0 ]; then
+              echo "Deployment blocked: non-InnoDB tables need a separately coordinated consistent backup."
+              exit 1
+            fi
+            case "$SOURCE_SIZE_KB:$AVAILABLE_KB" in
+              *[!0-9:]*) echo "Deployment blocked: backup disk usage could not be determined."; exit 1 ;;
+            esac
+            REQUIRED_KB="$((SOURCE_SIZE_KB + SOURCE_SIZE_KB / 5 + DB_SIZE_KB + DB_SIZE_KB / 5 + 204800))"
+            if [ "$AVAILABLE_KB" -lt "$REQUIRED_KB" ]; then
+              echo "Deployment blocked: insufficient disk space for verified file and database backups."
+              exit 1
+            fi
+
+            "$DB_DUMP_COMMAND" --defaults-extra-file="$DB_CNF_TMP" --single-transaction --quick --routines --triggers --events --hex-blob --databases "$DB_NAME" | gzip -c > "$DB_DUMP_TMP"
+            gzip -t "$DB_DUMP_TMP"
+            if ! gzip -dc "$DB_DUMP_TMP" | awk '/^(CREATE DATABASE|CREATE TABLE|INSERT INTO|DROP TABLE|USE )/ {found = 1} END {exit !found}'; then
+              echo "Deployment blocked: database backup does not contain recognizable SQL statements."
+              exit 1
+            fi
+            if [ ! -s "$DB_DUMP_TMP" ]; then
+              echo "Deployment blocked: database backup is empty."
+              exit 1
+            fi
+            mv "$DB_DUMP_TMP" "$DB_DUMP_FILE"
+            rm -f "$DB_CNF_TMP"
+            echo "Verified production database backup created: $DB_DUMP_FILE"
 
             tar -czf "$BACKUP_TMP" -C "$(dirname "$DOCROOT")" "$(basename "$DOCROOT")"
             tar -tzf "$BACKUP_TMP" >/dev/null
             mv "$BACKUP_TMP" "$BACKUP_FILE"
             echo "Verified production files backup created: $BACKUP_FILE"
 
+            git fetch origin main
+            git reset --hard origin/main
             rsync -a \
               --exclude='.env' \
               --exclude='.env.*' \
