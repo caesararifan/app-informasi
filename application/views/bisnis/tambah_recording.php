@@ -1,0 +1,215 @@
+
+<!-- Begin Page Content -->
+<div class="container-fluid">
+
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800"><?= $title; ?></h1>
+       
+    </div>
+
+    <!-- Content Row -->
+    <form class="form-horizontal" method="post" action="<?php echo base_url('bisnis/createrecording');?>" enctype="multipart/form-data" />
+            
+
+    <div class="row mt-4 mb-5">
+
+<!-- Area Chart -->
+<div class="col-xl col-lg">
+    <div class="card shadow ">
+        <!-- Card Header - Dropdown -->
+        <div class="card-header bg-gradient-primary">
+        <h5 style="color:white;">Data Hewan</h5>
+            
+        </div>
+        <!-- Card Body -->
+        <div class="card-body">
+
+        <div class="row">
+
+              <div class="col-lg">
+                <div class="row">
+                    <div class="col">
+
+                    <button class="btn btn-danger" data-toggle="modal" data-target="#modal-item" type="button"><i class="fa fa-search"></i> Pilih Hewan</button>
+
+                    </div>
+                </div>
+              
+              <div class="row mt-3">
+                <div class="col">
+
+                  <div class="form-group">
+                      <input type="text" name="kode_unik" onfocus="load()" id="kode_unik" class="form-control bg-warning" placeholder="Kode Unik" readonly/>
+                      <input type="hidden" name="id_product" onfocus="load()" id="id_product" class="form-control" readonly />
+                  </div>
+
+                </div>
+                <div class="col">
+                <div class="form-group">
+                      <input type="text" name="jenis_produk" onfocus="load()" id="jenis_produk" class="form-control" placeholder="Jenis Sapi" readonly/>
+                  </div>
+                </div>
+                
+              </div>
+                
+
+
+              </div>
+
+             
+              
+          </div>
+                                
+        </div>
+    </div>
+<!-- Content Row -->
+
+<div class="row mt-4 mb-5">
+
+<!-- Area Chart -->
+<div class="col-xl col-lg">
+    <div class="card shadow ">
+        <!-- Card Header - Dropdown -->
+        <div class="card-header bg-gradient-primary">
+        <h5 style="color:white;">Detail Recording</h5>
+            
+        </div>
+        <!-- Card Body -->
+        <div class="card-body">
+
+        <div class="row">
+
+              <div class="col-lg">
+
+                  <div class="form-group">
+                      <label for="usr">Judul</label>
+                      <input type="text" name="judul" class="form-control" id="usr">
+                  </div>
+
+                  <div class="form-group">
+                      <label for="comment">Keterangan Detail</label>
+                      <textarea class="form-control" name="keterangan" rows="4" id="comment"></textarea>
+                  </div>
+
+                  <div class="form-group">
+                  <label for="srt">Tanggal Recording</label>
+                      <input type="date" name="tgl_recording" value="<?php echo date('Y-m-d'); ?>" class="form-control" id="srt" />
+                  </div>
+
+                  <div class="form-group">
+                  <label for="srt">Kategori Recording</label>
+                  <select class="form-control" id="sel1" name="kategorihs">
+                        <option>Pilih Kategori</option>
+                        <option value="1">Sakit Ringan</option>
+                        <option value="2">Sakit Sedang</option>
+                        <option value="3">Sakit Berat</option>
+                        <option value="6">Vaksin</option>
+                        <option value="7">Lainnya</option>
+                   </select>
+                  </div>
+
+              </div>
+
+              
+              
+          </div>
+                                
+        </div>
+    </div>
+
+    <div class="row mt-4">
+
+
+<div class="col-xl col-lg">
+    <div class="card shadow ">
+       
+        <div class="card-header bg-gradient-primary">
+        <h5 style="color:white;">Foto Recording</h5>
+            
+        </div>
+       
+        <div class="card-body">
+
+        <span class="small">Image 1</span>
+
+        <div class="custom-file my-2">
+                <input type="file" class="custom-file-input" id="customFile" name="foto1">
+                <label class="custom-file-label text-left" for="customFile">Choose file</label>
+        </div>
+
+        <span class="small">Image 2</span>
+
+        <div class="custom-file my-2">
+                <input type="file" class="custom-file-input" id="customFile" name="foto2">
+                <label class="custom-file-label text-left" for="customFile">Choose file</label>
+        </div>
+
+        <span class="small">Image 3</span>
+
+        <div class="custom-file my-2">
+                <input type="file" class="custom-file-input" id="customFile" name="foto3">
+                <label class="custom-file-label text-left" for="customFile">Choose file</label>
+        </div>
+        
+    
+        </div>
+
+<div class="card-footer">
+
+        <button type="submit" class="btn btn-primary"> Tambah</button>
+        <button type="reset" class="btn btn-default">Batal</button>
+    </div>  
+
+</div>
+</form>
+<!-- Content Row -->
+
+
+</div>
+<!-- /.container-fluid -->
+
+</div>
+<!-- End of Main Content -->
+
+<div class="modal fade" id="modal-item">
+                    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                            <h5 class="modal-title">Pilih Hewan Sakit</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body table-responsive">
+                                <table class="table table-bordered table-striped" id="table1" style="width:100%;">
+                                    <thead>
+                                        <tr>
+                                            <td>Kode Unik</td>
+                                            <td>Jenis</td>
+                                            <td>Aksi</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                       <?php 
+                                            $mitra = $this->session->userdata('kode_mitra');
+                                            $query = $this->db->query("SELECT * FROM product WHERE kode_mitra = '$mitra' ORDER BY kode_unik ASC");
+                                            foreach ($query->result() as $data) { ?>
+                                                <tr>
+                                                    <td><?= $data->kode_unik ?></td>
+                                                    <td><?= $data->jenis_produk ?></td>
+                                                    <td width="15%">
+                                                        <button class="btn btn-danger btn-block btn-sm" onclick="pilih_hewan('<?= $data->id_product ?>', '<?= $data->kode_unik ?>', '<?= $data->jenis_produk ?>')" data-dismiss="modal"><i class="fa fa-check" ></i> PILIH </button>
+                                                    </td>
+                                                </tr>
+                                            <?php } ?>
+                                       
+
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+                
