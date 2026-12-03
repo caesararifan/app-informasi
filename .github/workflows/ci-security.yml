@@ -75,9 +75,9 @@ jobs:
             abort "Production file backup must be verified before rsync." unless script.index("tar -tzf") && script.index("tar -tzf") < script.index("rsync -a")
             abort "Encryption key pin is required." unless script.include?("ENCRYPTION_KEY_MARKER")
             abort "MySQL/MariaDB backup is required." unless script.include?("mysqldump") && script.include?("mariadb-dump")
-            abort "MySQL helper must be extracted from fetched main before execution." unless script.include?('git show origin/main:.github/scripts/generate-mysql-defaults.php > "$DB_CONFIG_SCRIPT"') && script.index("git fetch origin main") < script.index("git show origin/main:.github/scripts/generate-mysql-defaults.php") && script.index("git show origin/main:.github/scripts/generate-mysql-defaults.php") < script.index('php "$DB_CONFIG_SCRIPT"')
-            abort "MySQL helper temp file must be cleaned up." unless script.include?('rm -f "$DB_CNF_TMP" "$DB_CONFIG_SCRIPT" "$DB_DUMP_TMP" "$BACKUP_TMP"')
-            abort "Bash must reserve the temporary credentials file." unless script.include?('(set -o noclobber; : > "$DB_CNF_TMP")')
+            abort "MySQL helper must be extracted from fetched main before execution." unless script.include?("git show origin/main:.github/scripts/generate-mysql-defaults.php > \"$DB_CONFIG_SCRIPT\"") && script.index("git fetch origin main") < script.index("git show origin/main:.github/scripts/generate-mysql-defaults.php") && script.index("git show origin/main:.github/scripts/generate-mysql-defaults.php") < script.index("php \"$DB_CONFIG_SCRIPT\"")
+            abort "MySQL helper temp file must be cleaned up." unless script.include?("rm -f \"$DB_CNF_TMP\" \"$DB_CONFIG_SCRIPT\" \"$DB_DUMP_TMP\" \"$BACKUP_TMP\"")
+            abort "Bash must reserve the temporary credentials file." unless script.include?("(set -o noclobber; : > \"$DB_CNF_TMP\")")
             abort "Legacy positional generator must not return." if script.include?("$argv[2]")
 
             puts "Hostinger deployment safety checks passed."
@@ -100,6 +100,9 @@ jobs:
           trap 'rm -rf "$run_file" "$remote_file" "$smoke_dir"' EXIT
           cat > "$smoke_dir/database.php" <<'PHP'
           <?php
+          if (!defined('ENVIRONMENT') || ENVIRONMENT !== 'production') {
+            throw new RuntimeException('The backup helper must load production CodeIgniter environment.');
+          }
           $active_group = 'default';
           $db['default'] = array('hostname' => '127.0.0.1', 'username' => 'ci_user', 'password' => 'ci_password_!@#$%^&*()', 'database' => 'ci_app_informasi', 'dbdriver' => 'mysqli', 'port' => 3306);
           PHP
