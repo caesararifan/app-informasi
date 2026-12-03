@@ -183,39 +183,13 @@ jobs:
               exit 1
             fi
 
-            DB_NAME="$(php -r '
-              $db = array();
-              require $argv[1];
-              $config = isset($db["default"]) && is_array($db["default"]) ? $db["default"] : array();
-              if (!isset($config["dbdriver"]) || !in_array($config["dbdriver"], array("mysqli", "mysql"), true)) {
-                fwrite(STDERR, "Unsupported production database driver; MySQL backup was not attempted." . PHP_EOL);
-                exit(1);
-              }
-              foreach (array("hostname", "username", "password", "database") as $key) {
-                if (!isset($config[$key]) || !is_string($config[$key]) || $config[$key] === "") {
-                  fwrite(STDERR, "Production database configuration is incomplete." . PHP_EOL);
-                  exit(1);
-                }
-              }
-              $escape = function ($value) {
-                return "\"" . str_replace(array("\\", "\"", "\n", "\r"), array("\\\\", "\\\"", "\\n", "\\r"), (string) $value) . "\"";
-              };
-              $cnf = "[client]" . PHP_EOL;
-              $cnf .= "host=" . $escape($config["hostname"]) . PHP_EOL;
-              $cnf .= "user=" . $escape($config["username"]) . PHP_EOL;
-              $cnf .= "password=" . $escape($config["password"]) . PHP_EOL;
-              if (isset($config["port"]) && $config["port"] !== "") {
-                $cnf .= "port=" . (int) $config["port"] . PHP_EOL;
-              }
-              if (isset($config["socket"]) && $config["socket"] !== "") {
-                $cnf .= "socket=" . $escape($config["socket"]) . PHP_EOL;
-              }
-              if (file_put_contents($argv[2], $cnf, LOCK_EX) === false || !chmod($argv[2], 0600)) {
-                fwrite(STDERR, "Unable to create a protected temporary database credentials file." . PHP_EOL);
-                exit(1);
-              }
-              echo $config["database"];
-            ' "$DATABASE_FILE" "$DB_CNF_TMP")"
+            DB_NAME="$(php -r '$db = array(); require $argv[1]; $config = isset($db["default"]) && is_array($db["default"]) ? $db["default"] : array(); if (!isset($config["dbdriver"]) || !in_array($config["dbdriver"], array("mysqli", "mysql"), true)) { fwrite(STDERR, "Unsupported production database driver; MySQL backup was not attempted." . PHP_EOL); exit(1); } foreach (array("hostname", "username", "password", "database") as $key) { if (!isset($config[$key]) || !is_string($config[$key]) || $config[$key] === "") { fwrite(STDERR, "Production database configuration is incomplete." . PHP_EOL); exit(1); } } $escape = function ($value) { return "\"" . str_replace(array("\\", "\"", "\n", "\r"), array("\\\\", "\\\"", "\\n", "\\r"), (string) $value) . "\""; }; $cnf = "[client]" . PHP_EOL; $cnf .= "host=" . $escape($config["hostname"]) . PHP_EOL; $cnf .= "user=" . $escape($config["username"]) . PHP_EOL; $cnf .= "password=" . $escape($config["password"]) . PHP_EOL; if (isset($config["port"]) && $config["port"] !== "") { $cnf .= "port=" . (int) $config["port"] . PHP_EOL; } if (isset($config["socket"]) && $config["socket"] !== "") { $cnf .= "socket=" . $escape($config["socket"]) . PHP_EOL; } if (file_put_contents($argv[2], $cnf, LOCK_EX) === false || !chmod($argv[2], 0600) || !is_file($argv[2]) || !is_readable($argv[2])) { fwrite(STDERR, "Unable to create a protected temporary database credentials file." . PHP_EOL); exit(1); } echo $config["database"];' "$DATABASE_FILE" "$DB_CNF_TMP")"
+            chmod 600 "$DB_CNF_TMP"
+            if [ ! -s "$DB_CNF_TMP" ] || [ ! -r "$DB_CNF_TMP" ]; then
+              rm -f "$DB_CNF_TMP"
+              echo "Deployment blocked: database credentials file was not created or is unreadable."
+              exit 1
+            fi
             if [ -z "$DB_NAME" ]; then
               rm -f "$DB_CNF_TMP"
               echo "Deployment blocked: database name could not be read."
