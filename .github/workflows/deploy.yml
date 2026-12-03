@@ -158,15 +158,16 @@ jobs:
             DB_DUMP_FILE="$BACKUP_ROOT/database-$BACKUP_STAMP.sql.gz"
             BACKUP_FILE="$BACKUP_ROOT/app.nusaqu.id-$BACKUP_STAMP.tar.gz"
             BACKUP_TMP="$BACKUP_FILE.tmp"
+            BACKUP_LIST_TMP="$BACKUP_ROOT/archive-list-$BACKUP_STAMP.txt"
 
             mkdir -p "$BACKUP_ROOT"
             chmod 700 "$BACKUP_ROOT"
             cleanup_backup_temporary_files() {
-              rm -f "$DB_CNF_TMP" "$DB_CONFIG_SCRIPT" "$DB_DUMP_TMP" "$BACKUP_TMP"
+              rm -f "$DB_CNF_TMP" "$DB_CONFIG_SCRIPT" "$DB_DUMP_TMP" "$BACKUP_TMP" "$BACKUP_LIST_TMP"
             }
             trap cleanup_backup_temporary_files EXIT
 
-            if [ -e "$DB_CNF_TMP" ] || [ -e "$DB_CONFIG_SCRIPT" ] || [ -e "$DB_DUMP_TMP" ] || [ -e "$DB_DUMP_FILE" ] || [ -e "$BACKUP_FILE" ] || [ -e "$BACKUP_TMP" ]; then
+            if [ -e "$DB_CNF_TMP" ] || [ -e "$DB_CONFIG_SCRIPT" ] || [ -e "$DB_DUMP_TMP" ] || [ -e "$DB_DUMP_FILE" ] || [ -e "$BACKUP_FILE" ] || [ -e "$BACKUP_TMP" ] || [ -e "$BACKUP_LIST_TMP" ]; then
               echo "Deployment blocked: backup filename already exists."
               exit 1
             fi
@@ -216,7 +217,24 @@ jobs:
               exit 1
             fi
             DB_SIZE_KB="$(mysql --defaults-extra-file="$DB_CNF_TMP" --batch --skip-column-names "$DB_NAME" -e "SELECT COALESCE(CEIL(SUM(data_length + index_length) / 1024), 0) FROM information_schema.tables WHERE table_schema = DATABASE();")"
-            SOURCE_SIZE_KB="$(du -sk "$DOCROOT" | awk 'NR == 1 {print $1}')"
+            UPLOAD_EXCLUDE_PATHS=(
+              "assets/dokumen"
+              "assets/dokumen.zip"
+              "assets/tamu"
+              "assets/tamu.zip"
+              "assets/media"
+              "assets/video"
+              "assets/audio"
+              "assets/img"
+            )
+            ARCHIVE_ROOT="$(basename "$DOCROOT")"
+            TAR_EXCLUDE_ARGS=()
+            DU_EXCLUDE_ARGS=()
+            for relative_path in "${UPLOAD_EXCLUDE_PATHS[@]}"; do
+              TAR_EXCLUDE_ARGS+=(--exclude="$ARCHIVE_ROOT/$relative_path")
+              DU_EXCLUDE_ARGS+=(--exclude="$DOCROOT/$relative_path")
+            done
+            SOURCE_SIZE_KB="$(du -sk "${DU_EXCLUDE_ARGS[@]}" "$DOCROOT" | awk 'NR == 1 {print $1}')"
             AVAILABLE_KB="$(df -Pk "$BACKUP_ROOT" | awk 'END {print $4}')"
             case "$DB_SIZE_KB" in
               ''|*[!0-9]*) echo "Deployment blocked: database size could not be determined."; exit 1 ;;
@@ -252,10 +270,23 @@ jobs:
             rm -f "$DB_CNF_TMP"
             echo "Verified production database backup created: $DB_DUMP_FILE"
 
-            tar -czf "$BACKUP_TMP" -C "$(dirname "$DOCROOT")" "$(basename "$DOCROOT")"
-            tar -tzf "$BACKUP_TMP" >/dev/null
+            echo "Creating production application backup; upload paths remain on the server and are excluded: ${UPLOAD_EXCLUDE_PATHS[*]}"
+            tar -czf "$BACKUP_TMP" "${TAR_EXCLUDE_ARGS[@]}" -C "$(dirname "$DOCROOT")" "$ARCHIVE_ROOT"
+            tar -tzf "$BACKUP_TMP" > "$BACKUP_LIST_TMP"
+            if [ ! -s "$BACKUP_LIST_TMP" ]; then
+              echo "Deployment blocked: production application backup archive is empty."
+              exit 1
+            fi
+            for relative_path in "${UPLOAD_EXCLUDE_PATHS[@]}"; do
+              archive_path="$ARCHIVE_ROOT/$relative_path"
+              if grep -F -q "$archive_path/" "$BACKUP_LIST_TMP" || grep -F -x -q "$archive_path" "$BACKUP_LIST_TMP"; then
+                echo "Deployment blocked: backup unexpectedly contains preserved upload path: $relative_path"
+                exit 1
+              fi
+            done
+            rm -f "$BACKUP_LIST_TMP"
             mv "$BACKUP_TMP" "$BACKUP_FILE"
-            echo "Verified production files backup created: $BACKUP_FILE"
+            echo "Verified production application/config backup created (upload data excluded): $BACKUP_FILE"
 
             git reset --hard origin/main
             rsync -a \
