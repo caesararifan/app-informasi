@@ -153,6 +153,7 @@ jobs:
             DOCROOT="/home/u8917383/public_html/app.nusaqu.id"
             BACKUP_STAMP="$(date -u +%Y%m%dT%H%M%SZ)-$$"
             DB_CNF_TMP="$BACKUP_ROOT/mysql-$BACKUP_STAMP.cnf"
+            DB_CONFIG_SCRIPT="$BACKUP_ROOT/database-config-$BACKUP_STAMP.php"
             DB_DUMP_TMP="$BACKUP_ROOT/database-$BACKUP_STAMP.sql.gz.tmp"
             DB_DUMP_FILE="$BACKUP_ROOT/database-$BACKUP_STAMP.sql.gz"
             BACKUP_FILE="$BACKUP_ROOT/app.nusaqu.id-$BACKUP_STAMP.tar.gz"
@@ -161,11 +162,11 @@ jobs:
             mkdir -p "$BACKUP_ROOT"
             chmod 700 "$BACKUP_ROOT"
             cleanup_backup_temporary_files() {
-              rm -f "$DB_CNF_TMP" "$DB_DUMP_TMP" "$BACKUP_TMP"
+              rm -f "$DB_CNF_TMP" "$DB_CONFIG_SCRIPT" "$DB_DUMP_TMP" "$BACKUP_TMP"
             }
             trap cleanup_backup_temporary_files EXIT
 
-            if [ -e "$DB_CNF_TMP" ] || [ -e "$DB_DUMP_TMP" ] || [ -e "$DB_DUMP_FILE" ] || [ -e "$BACKUP_FILE" ] || [ -e "$BACKUP_TMP" ]; then
+            if [ -e "$DB_CNF_TMP" ] || [ -e "$DB_CONFIG_SCRIPT" ] || [ -e "$DB_DUMP_TMP" ] || [ -e "$DB_DUMP_FILE" ] || [ -e "$BACKUP_FILE" ] || [ -e "$BACKUP_TMP" ]; then
               echo "Deployment blocked: backup filename already exists."
               exit 1
             fi
@@ -183,7 +184,48 @@ jobs:
               exit 1
             fi
 
-            DB_NAME="$(php -r '$db = array(); require $argv[1]; $config = isset($db["default"]) && is_array($db["default"]) ? $db["default"] : array(); if (!isset($config["dbdriver"]) || !in_array($config["dbdriver"], array("mysqli", "mysql"), true)) { fwrite(STDERR, "Unsupported production database driver; MySQL backup was not attempted." . PHP_EOL); exit(1); } foreach (array("hostname", "username", "password", "database") as $key) { if (!isset($config[$key]) || !is_string($config[$key]) || $config[$key] === "") { fwrite(STDERR, "Production database configuration is incomplete." . PHP_EOL); exit(1); } } $escape = function ($value) { return "\"" . str_replace(array("\\", "\"", "\n", "\r"), array("\\\\", "\\\"", "\\n", "\\r"), (string) $value) . "\""; }; $cnf = "[client]" . PHP_EOL; $cnf .= "host=" . $escape($config["hostname"]) . PHP_EOL; $cnf .= "user=" . $escape($config["username"]) . PHP_EOL; $cnf .= "password=" . $escape($config["password"]) . PHP_EOL; if (isset($config["port"]) && $config["port"] !== "") { $cnf .= "port=" . (int) $config["port"] . PHP_EOL; } if (isset($config["socket"]) && $config["socket"] !== "") { $cnf .= "socket=" . $escape($config["socket"]) . PHP_EOL; } if (file_put_contents($argv[2], $cnf, LOCK_EX) === false || !chmod($argv[2], 0600) || !is_file($argv[2]) || !is_readable($argv[2])) { fwrite(STDERR, "Unable to create a protected temporary database credentials file." . PHP_EOL); exit(1); } echo $config["database"];' "$DATABASE_FILE" "$DB_CNF_TMP")"
+            cat > "$DB_CONFIG_SCRIPT" <<'PHP'
+          <?php
+          $db = array();
+          require $argv[1];
+          $config = isset($db["default"]) && is_array($db["default"]) ? $db["default"] : array();
+          if (!isset($config["dbdriver"]) || !in_array($config["dbdriver"], array("mysqli", "mysql"), true)) {
+              fwrite(STDERR, "Unsupported production database driver; MySQL backup was not attempted." . PHP_EOL);
+              exit(1);
+          }
+          foreach (array("hostname", "username", "password", "database") as $key) {
+              if (!isset($config[$key]) || !is_string($config[$key]) || $config[$key] === "") {
+                  fwrite(STDERR, "Production database configuration is incomplete." . PHP_EOL);
+                  exit(1);
+              }
+          }
+          $escape = function ($value) {
+              return "\"" . str_replace(array("\\", "\"", "\n", "\r"), array("\\\\", "\\\"", "\\n", "\\r"), (string) $value) . "\"";
+          };
+          $cnf = "[client]" . PHP_EOL;
+          $cnf .= "host=" . $escape($config["hostname"]) . PHP_EOL;
+          $cnf .= "user=" . $escape($config["username"]) . PHP_EOL;
+          $cnf .= "password=" . $escape($config["password"]) . PHP_EOL;
+          if (isset($config["port"]) && $config["port"] !== "") {
+              $cnf .= "port=" . (int) $config["port"] . PHP_EOL;
+          }
+          if (isset($config["socket"]) && $config["socket"] !== "") {
+              $cnf .= "socket=" . $escape($config["socket"]) . PHP_EOL;
+          }
+          if (file_put_contents($argv[2], $cnf, LOCK_EX) === false || !chmod($argv[2], 0600) || !is_file($argv[2]) || !is_readable($argv[2])) {
+              fwrite(STDERR, "Unable to create a protected temporary database credentials file." . PHP_EOL);
+              exit(1);
+          }
+          echo $config["database"];
+          PHP
+            chmod 600 "$DB_CONFIG_SCRIPT"
+            if [ ! -s "$DB_CONFIG_SCRIPT" ] || [ ! -r "$DB_CONFIG_SCRIPT" ]; then
+              echo "Deployment blocked: database config generator was not created or is unreadable."
+              exit 1
+            fi
+            php -l "$DB_CONFIG_SCRIPT"
+            DB_NAME="$(php "$DB_CONFIG_SCRIPT" "$DATABASE_FILE" "$DB_CNF_TMP")"
+            rm -f "$DB_CONFIG_SCRIPT"
             chmod 600 "$DB_CNF_TMP"
             if [ ! -s "$DB_CNF_TMP" ] || [ ! -r "$DB_CNF_TMP" ]; then
               rm -f "$DB_CNF_TMP"
