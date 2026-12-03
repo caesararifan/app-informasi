@@ -75,6 +75,9 @@ jobs:
             abort "Production file backup must be verified before rsync." unless script.index("tar -tzf") && script.index("tar -tzf") < script.index("rsync -a")
             abort "Encryption key pin is required." unless script.include?("ENCRYPTION_KEY_MARKER")
             abort "MySQL/MariaDB backup is required." unless script.include?("mysqldump") && script.include?("mariadb-dump")
+            abort "MySQL helper invocation missing." unless script.include?('APP_DATABASE_CONFIG="$DATABASE_FILE" DB_CNF_DEST="$DB_CNF_TMP" php .github/scripts/generate-mysql-defaults.php')
+            abort "Bash must reserve the temporary credentials file." unless script.include?('(set -o noclobber; : > "$DB_CNF_TMP")')
+            abort "Legacy positional generator must not return." if script.include?("DB_CONFIG_SCRIPT") || script.include?("$argv[2]")
 
             puts "Hostinger deployment safety checks passed."
             File.write(ENV.fetch("DEPLOY_RUN_FILE"), script)
@@ -91,6 +94,23 @@ jobs:
           bash -n "$run_file"
           bash -n "$remote_file"
           echo "Hostinger runner and remote Bash syntax passed."
+
+          smoke_dir="$(mktemp -d)"
+          trap 'rm -rf "$run_file" "$remote_file" "$smoke_dir"' EXIT
+          cat > "$smoke_dir/database.php" <<'PHP'
+          <?php
+          $active_group = 'default';
+          $db['default'] = array('hostname' => '127.0.0.1', 'username' => 'ci_user', 'password' => 'ci_password_!@#$%^&*()', 'database' => 'ci_app_informasi', 'dbdriver' => 'mysqli', 'port' => 3306);
+          PHP
+          : > "$smoke_dir/mysql.cnf"
+          chmod 600 "$smoke_dir/mysql.cnf"
+          APP_DATABASE_CONFIG="$smoke_dir/database.php" DB_CNF_DEST="$smoke_dir/mysql.cnf" php .github/scripts/generate-mysql-defaults.php > "$smoke_dir/database-name"
+          test "$(cat "$smoke_dir/database-name")" = "ci_app_informasi"
+          grep -Fq 'host="127.0.0.1"' "$smoke_dir/mysql.cnf"
+          grep -Fq 'user="ci_user"' "$smoke_dir/mysql.cnf"
+          grep -Fq 'password="ci_password_!@#$%^&*()"' "$smoke_dir/mysql.cnf"
+          test "$(stat -c '%a' "$smoke_dir/mysql.cnf")" = "600"
+          echo "MySQL defaults helper smoke test passed with dummy credentials."
 
       - name: Ensure private configuration is not tracked
         shell: bash
