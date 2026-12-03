@@ -75,9 +75,10 @@ jobs:
             abort "Production file backup must be verified before rsync." unless script.index("tar -tzf") && script.index("tar -tzf") < script.index("rsync -a")
             abort "Encryption key pin is required." unless script.include?("ENCRYPTION_KEY_MARKER")
             abort "MySQL/MariaDB backup is required." unless script.include?("mysqldump") && script.include?("mariadb-dump")
-            abort "MySQL helper invocation missing." unless script.include?('APP_DATABASE_CONFIG="$DATABASE_FILE" DB_CNF_DEST="$DB_CNF_TMP" php .github/scripts/generate-mysql-defaults.php')
+            abort "MySQL helper must be extracted from fetched main before execution." unless script.include?('git show origin/main:.github/scripts/generate-mysql-defaults.php > "$DB_CONFIG_SCRIPT"') && script.index("git fetch origin main") < script.index("git show origin/main:.github/scripts/generate-mysql-defaults.php") && script.index("git show origin/main:.github/scripts/generate-mysql-defaults.php") < script.index('php "$DB_CONFIG_SCRIPT"')
+            abort "MySQL helper temp file must be cleaned up." unless script.include?('rm -f "$DB_CNF_TMP" "$DB_CONFIG_SCRIPT" "$DB_DUMP_TMP" "$BACKUP_TMP"')
             abort "Bash must reserve the temporary credentials file." unless script.include?('(set -o noclobber; : > "$DB_CNF_TMP")')
-            abort "Legacy positional generator must not return." if script.include?("DB_CONFIG_SCRIPT") || script.include?("$argv[2]")
+            abort "Legacy positional generator must not return." if script.include?("$argv[2]")
 
             puts "Hostinger deployment safety checks passed."
             File.write(ENV.fetch("DEPLOY_RUN_FILE"), script)

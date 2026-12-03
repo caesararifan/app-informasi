@@ -153,6 +153,7 @@ jobs:
             DOCROOT="/home/u8917383/public_html/app.nusaqu.id"
             BACKUP_STAMP="$(date -u +%Y%m%dT%H%M%SZ)-$$"
             DB_CNF_TMP="$BACKUP_ROOT/mysql-$BACKUP_STAMP.cnf"
+            DB_CONFIG_SCRIPT="$BACKUP_ROOT/database-config-$BACKUP_STAMP.php"
             DB_DUMP_TMP="$BACKUP_ROOT/database-$BACKUP_STAMP.sql.gz.tmp"
             DB_DUMP_FILE="$BACKUP_ROOT/database-$BACKUP_STAMP.sql.gz"
             BACKUP_FILE="$BACKUP_ROOT/app.nusaqu.id-$BACKUP_STAMP.tar.gz"
@@ -161,11 +162,11 @@ jobs:
             mkdir -p "$BACKUP_ROOT"
             chmod 700 "$BACKUP_ROOT"
             cleanup_backup_temporary_files() {
-              rm -f "$DB_CNF_TMP" "$DB_DUMP_TMP" "$BACKUP_TMP"
+              rm -f "$DB_CNF_TMP" "$DB_CONFIG_SCRIPT" "$DB_DUMP_TMP" "$BACKUP_TMP"
             }
             trap cleanup_backup_temporary_files EXIT
 
-            if [ -e "$DB_CNF_TMP" ] || [ -e "$DB_DUMP_TMP" ] || [ -e "$DB_DUMP_FILE" ] || [ -e "$BACKUP_FILE" ] || [ -e "$BACKUP_TMP" ]; then
+            if [ -e "$DB_CNF_TMP" ] || [ -e "$DB_CONFIG_SCRIPT" ] || [ -e "$DB_DUMP_TMP" ] || [ -e "$DB_DUMP_FILE" ] || [ -e "$BACKUP_FILE" ] || [ -e "$BACKUP_TMP" ]; then
               echo "Deployment blocked: backup filename already exists."
               exit 1
             fi
@@ -183,13 +184,27 @@ jobs:
               exit 1
             fi
 
+            # Fetch Git metadata only; this does not modify the checked-out website source.
+            git fetch origin main
+            if ! git show origin/main:.github/scripts/generate-mysql-defaults.php > "$DB_CONFIG_SCRIPT"; then
+              rm -f "$DB_CONFIG_SCRIPT"
+              echo "Deployment blocked: MySQL backup helper is unavailable in origin/main."
+              exit 1
+            fi
+            chmod 600 "$DB_CONFIG_SCRIPT"
+            if [ ! -s "$DB_CONFIG_SCRIPT" ] || [ ! -r "$DB_CONFIG_SCRIPT" ]; then
+              echo "Deployment blocked: MySQL backup helper could not be verified."
+              exit 1
+            fi
+            php -l "$DB_CONFIG_SCRIPT"
+
             # Reserve the file in Bash; PHP only writes into this existing private file.
             if ! (set -o noclobber; : > "$DB_CNF_TMP") 2>/dev/null; then
               echo "Deployment blocked: unable to reserve temporary database credentials file."
               exit 1
             fi
             chmod 600 "$DB_CNF_TMP"
-            DB_NAME="$(APP_DATABASE_CONFIG="$DATABASE_FILE" DB_CNF_DEST="$DB_CNF_TMP" php .github/scripts/generate-mysql-defaults.php)"
+            DB_NAME="$(APP_DATABASE_CONFIG="$DATABASE_FILE" DB_CNF_DEST="$DB_CNF_TMP" php "$DB_CONFIG_SCRIPT")"
             if [ -z "$DB_NAME" ]; then
               rm -f "$DB_CNF_TMP"
               echo "Deployment blocked: database name could not be read."
@@ -242,7 +257,6 @@ jobs:
             mv "$BACKUP_TMP" "$BACKUP_FILE"
             echo "Verified production files backup created: $BACKUP_FILE"
 
-            git fetch origin main
             git reset --hard origin/main
             rsync -a \
               --exclude='.env' \
