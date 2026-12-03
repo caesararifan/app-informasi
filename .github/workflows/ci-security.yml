@@ -73,6 +73,25 @@ jobs:
             abort "Production secrets config must be preserved." unless script.include?("--exclude=\047application/config/secrets.php\047")
             abort "Database backup must be verified before rsync." unless script.index("gzip -t") && script.index("gzip -t") < script.index("rsync -a")
             abort "Production file backup must be verified before rsync." unless script.index("tar -tzf") && script.index("tar -tzf") < script.index("rsync -a")
+            upload_excludes = %w[
+              assets/dokumen
+              assets/dokumen.zip
+              assets/tamu
+              assets/tamu.zip
+              assets/media
+              assets/video
+              assets/audio
+              assets/img
+            ]
+            upload_excludes.each do |path|
+              abort "Production archive must exclude upload path: #{path}" unless script.include?("\"#{path}\"")
+              rsync_excluded = script.include?("--exclude='#{path}/'") || script.include?("--exclude='#{path}'")
+              abort "Production rsync must preserve upload path: #{path}" unless rsync_excluded
+            end
+            abort "Archive exclude arguments must be applied." unless script.include?('TAR_EXCLUDE_ARGS+=(--exclude="$ARCHIVE_ROOT/$relative_path")')
+            abort "Disk estimate must exclude persistent uploads." unless script.include?('DU_EXCLUDE_ARGS+=(--exclude="$DOCROOT/$relative_path")')
+            abort "Archive contents must be checked after compression." unless script.include?('tar -tzf "$BACKUP_TMP" > "$BACKUP_LIST_TMP"')
+            abort "Archive must reject persistent upload paths." unless script.include?('grep -F -q "$archive_path/" "$BACKUP_LIST_TMP"')
             abort "Encryption key pin is required." unless script.include?("ENCRYPTION_KEY_MARKER")
             abort "MySQL/MariaDB backup is required." unless script.include?("mysqldump") && script.include?("mariadb-dump")
             abort "MySQL helper must be extracted from fetched main before execution." unless script.include?("git show origin/main:.github/scripts/generate-mysql-defaults.php > \"$DB_CONFIG_SCRIPT\"") && script.index("git fetch origin main") < script.index("git show origin/main:.github/scripts/generate-mysql-defaults.php") && script.index("git show origin/main:.github/scripts/generate-mysql-defaults.php") < script.index("php \"$DB_CONFIG_SCRIPT\"")
