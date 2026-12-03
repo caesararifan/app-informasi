@@ -33,11 +33,12 @@ jobs:
           for key_type in ed25519 ecdsa rsa; do
             scan_file="$HOME/.ssh/scan_$key_type"
             candidate_file="$HOME/.ssh/candidate_key"
-            if ssh-keyscan -T 10 -p "$SSH_PORT" -t "$key_type" "$SSH_HOST" > "$scan_file" 2>/dev/null; then
+            if ssh-keyscan -4 -T 10 -p "$SSH_PORT" -t "$key_type" "$SSH_HOST" > "$scan_file" 2>/dev/null; then
               while IFS= read -r key_line; do
                 [ -n "$key_line" ] || continue
                 printf '%s\n' "$key_line" > "$candidate_file"
                 candidate_fingerprint="$(ssh-keygen -lf "$candidate_file" -E sha256 2>/dev/null | awk 'NR == 1 {print $2}')"
+                printf 'Observed %s SSH host key fingerprint: %s\n' "$key_type" "$candidate_fingerprint"
                 if [ "$candidate_fingerprint" = "$HOSTINGER_SSH_FINGERPRINT" ]; then
                   printf '%s\n' "$key_line" >> ~/.ssh/known_hosts
                   matched_host_key=1
